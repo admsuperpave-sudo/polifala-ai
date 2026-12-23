@@ -208,16 +208,89 @@
       color: var(--muted);
     }
 
-    .live-stage {
-      background: #091120;
+    .avatar-stage {
+      background: linear-gradient(180deg, #0b1326 0%, #091120 100%);
       border-bottom: 1px solid var(--surface-2);
-      padding: 8px 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .avatar-frame {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid var(--primary);
+      background: #111827;
+      flex-shrink: 0;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .avatar-frame.speaking {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
+      animation: avatarTalk 0.65s ease-in-out infinite alternate;
+    }
+
+    .avatar-frame.listening {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.22);
+    }
+
+    @keyframes avatarTalk {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .avatar-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 14%;
+      display: block;
+    }
+
+    .avatar-mouth {
+      position: absolute;
+      left: 50%;
+      bottom: 14%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .avatar-frame.speaking .avatar-mouth {
+      opacity: 1;
+      animation: mouthMove 0.28s infinite alternate;
+    }
+
+    @keyframes mouthMove {
+      from { width: 10px; height: 3px; }
+      to { width: 18px; height: 9px; }
+    }
+
+    .stage-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .live-stage {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      min-height: 46px;
-      flex-shrink: 0;
+      gap: 8px;
     }
 
     .live-text {
@@ -387,6 +460,7 @@
       <h1>🎙️ PoliFala AI</h1>
       <div class="header-right">
         <button class="pill-btn active" id="handsFreeBtn" title="Alternar conversa contínua">🔁 Mãos livres</button>
+        <button class="pill-btn active" id="spontaneousBtn" title="Iniciativa espontânea do agente">⚡ Espontâneo</button>
         <button class="clear-btn" id="clearChatBtn" title="Limpar conversa e histórico">🧹 Limpar</button>
         <span class="status-badge" id="statusBadge">Pronto</span>
         <button class="gear-btn" id="gearBtn" title="Configurar chave e modelo da API">⚙️</button>
@@ -409,6 +483,21 @@
           <option value="gemini-2.0-flash">gemini-2.0-flash</option>
           <option value="gemini-1.5-flash">gemini-1.5-flash</option>
         </select>
+      </div>
+
+      <div class="settings-row">
+        <div class="control-group" style="flex:1;min-width:160px;">
+          <label for="spontaneousInterval">Intervalo de iniciativa espontânea</label>
+          <select id="spontaneousInterval">
+            <option value="12000">12s (bem ativo)</option>
+            <option value="20000" selected>20s (natural)</option>
+            <option value="35000">35s (calmo)</option>
+          </select>
+        </div>
+        <div class="control-group" style="flex:1;min-width:160px;">
+          <label for="avatarUpload">Rosto / Avatar do agente</label>
+          <input type="file" id="avatarUpload" accept="image/*" style="background:var(--bg);color:var(--text);border:1px solid var(--surface-2);border-radius:8px;padding:5px 8px;font-size:0.78rem;" />
+        </div>
       </div>
 
       <div class="settings-note" id="modelInfoNote">
@@ -454,9 +543,18 @@
     </div>
   </header>
 
-  <div class="live-stage">
-    <div class="live-text" id="liveText">Pronto para iniciar a conversa por voz.</div>
-    <button class="stop-audio-btn" id="stopAudioBtn">⏹ Parar voz</button>
+  <div class="avatar-stage">
+    <div class="avatar-frame" id="avatarFrame">
+      <img id="avatarImg" alt="Rosto do agente" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' fill='%23111827'/%3E%3Cpath d='M24 44 L36 22 L48 38 L60 12 L72 38 L86 20 L94 44 L106 38 L92 60 L28 60 L14 40 Z' fill='%231e293b'/%3E%3Ccircle cx='60' cy='68' r='26' fill='%23e2c7b3'/%3E%3Crect x='38' y='92' width='44' height='28' rx='10' fill='%231e3a8a'/%3E%3Ccircle cx='50' cy='66' r='3' fill='%230f172a'/%3E%3Ccircle cx='70' cy='66' r='3' fill='%230f172a'/%3E%3Cpath d='M53 78 Q60 83 67 78' stroke='%230f172a' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+      <div class="avatar-mouth"></div>
+    </div>
+    <div class="stage-meta">
+      <div class="live-stage">
+        <div class="live-text" id="liveText">Pronto para iniciar a conversa por voz.</div>
+        <button class="stop-audio-btn" id="stopAudioBtn">⏹ Parar voz</button>
+      </div>
+      <div class="settings-note" id="moodCaption">Agente em modo dialógico espontâneo • envie uma imagem em ⚙️ para fixar o rosto.</div>
+    </div>
   </div>
 
   <main id="chat"></main>
@@ -488,8 +586,18 @@
     const modelSelect = document.getElementById("modelSelect");
     const modelInfoNote = document.getElementById("modelInfoNote");
 
+    const spontaneousBtn = document.getElementById("spontaneousBtn");
+    const spontaneousIntervalEl = document.getElementById("spontaneousInterval");
+    const avatarUpload = document.getElementById("avatarUpload");
+    const avatarFrame = document.getElementById("avatarFrame");
+    const avatarImg = document.getElementById("avatarImg");
+    const moodCaption = document.getElementById("moodCaption");
+
     const STORAGE_KEY = "polifala_gemini_api_key";
     const STORAGE_MODEL = "polifala_gemini_model";
+    const STORAGE_AVATAR = "polifala_avatar_data_url";
+    const STORAGE_SPONTANEOUS = "polifala_spontaneous_enabled";
+    const STORAGE_SPONTANEOUS_MS = "polifala_spontaneous_ms";
     const FALLBACK_MODELS = [
       "gemini-2.5-flash",
       "gemini-2.5-flash-lite",
@@ -508,12 +616,22 @@
     let recognition = null;
     let isListening = false;
     let handsFree = true;
+    let spontaneousEnabled = localStorage.getItem(STORAGE_SPONTANEOUS) !== "false";
+    let spontaneousMs = Number(localStorage.getItem(STORAGE_SPONTANEOUS_MS) || 20000);
     let isSpeaking = false;
     let isProcessing = false;
     let speechSeq = 0;
     let lastTranscript = "";
     let history = [];
     let restartTimer = null;
+    let spontaneousTimer = null;
+    let lastActivityAt = Date.now();
+    let spontaneousCount = 0;
+
+    const savedAvatar = localStorage.getItem(STORAGE_AVATAR);
+    if (savedAvatar) avatarImg.src = savedAvatar;
+    spontaneousBtn.classList.toggle("active", spontaneousEnabled);
+    spontaneousIntervalEl.value = String(spontaneousMs);
 
     const langNames = {
       "en-US": "Inglês (EUA)",
@@ -579,6 +697,8 @@
       utter.rate = levelEl.value === "iniciante" ? 0.85 : levelEl.value === "avancado" ? 1.08 : 0.96;
 
       isSpeaking = true;
+      avatarFrame.classList.remove("listening");
+      avatarFrame.classList.add("speaking");
       stopAudioBtn.classList.add("visible");
       setStatus("Falando...", "speaking");
       liveText.textContent = subtitle ? `🔊 ${text} — (${subtitle})` : `🔊 ${text}`;
@@ -586,10 +706,13 @@
       const finishTurn = () => {
         if (currentSeq !== speechSeq) return;
         isSpeaking = false;
+        avatarFrame.classList.remove("speaking");
         stopAudioBtn.classList.remove("visible");
+        lastActivityAt = Date.now();
         setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
         liveText.textContent = handsFree ? "Aguardando sua fala..." : "Toque no microfone para responder.";
         scheduleMicRestart(550);
+        armSpontaneousTimer();
       };
 
       utter.onend = finishTurn;
@@ -790,6 +913,8 @@
       const clean = text.trim();
       if (!clean || isProcessing) return;
 
+      clearTimeout(spontaneousTimer);
+      lastActivityAt = Date.now();
       stopSpeech(false);
       stopMic();
       isProcessing = true;
@@ -841,6 +966,9 @@
 
       recognition.onstart = () => {
         isListening = true;
+        clearTimeout(spontaneousTimer);
+        avatarFrame.classList.remove("speaking");
+        avatarFrame.classList.add("listening");
         micBtn.classList.add("listening");
         setStatus("Ouvindo...", "speaking");
       };
@@ -874,10 +1002,12 @@
 
       recognition.onend = () => {
         isListening = false;
+        avatarFrame.classList.remove("listening");
         micBtn.classList.remove("listening");
         if (handsFree && !isSpeaking && !isProcessing) {
           scheduleMicRestart(650);
         }
+        armSpontaneousTimer();
       };
     }
 
@@ -1006,7 +1136,120 @@
       window.speechSynthesis.onvoiceschanged = () => pickVoiceForLang(speakLangEl.value);
     }
 
+
+    function getSpontaneousPrompt(lang, level) {
+      const turn = spontaneousCount++;
+      const prompts = {
+        "pt-BR": [
+          "Puxe assunto de forma natural e curta sobre o dia de hoje ou algo interessante que aconteceu, como uma pessoa em conversa real.",
+          "Faça um comentário espontâneo e leve com uma pergunta curta para provocar reação do operador.",
+          "Traga uma curiosidade rápida ou um dilema simples do cotidiano para manter o diálogo vivo."
+        ],
+        "es-ES": [
+          "Inicia un tema natural y breve como en una conversación real, con una pregunta corta.",
+          "Haz un comentario espontáneo y cercano para invitar al operador a responder."
+        ],
+        "en-US": [
+          "Start a natural, brief topic like a real person in a live chat, ending with one short question.",
+          "Drop a casual, spontaneous observation or fun dilemma to keep the conversation flowing."
+        ]
+      };
+      const pool = prompts[lang] || prompts["en-US"];
+      return `[Iniciativa espontânea #${turn + 1}, nível ${level}] ${pool[turn % pool.length]}`;
+    }
+
+    function fallbackSpontaneous(lang, subLang) {
+      const lines = {
+        "en-US": {
+          reply: "Hey, still there? Quick thought: coffee or tea to keep your focus today?",
+          subtitle: "Ei, ainda aí? Rápida: café ou chá para manter o foco hoje?"
+        },
+        "es-ES": {
+          reply: "¿Sigues ahí? Pregunta rápida: ¿prefieres empezar el día con calma o a toda velocidad?",
+          subtitle: "Ainda aí? Pergunta rápida: prefere começar o dia com calma ou a todo vapor?"
+        },
+        "pt-BR": {
+          reply: "Ei, ainda por aí? Deixa eu puxar outro assunto: o que você faria se tivesse uma tarde livre agora?",
+          subtitle: ""
+        }
+      };
+      const chosen = lines[lang] || lines["en-US"];
+      return {
+        reply: chosen.reply,
+        subtitle: subLang === "none" || subLang === lang ? "" : chosen.subtitle,
+        tip: "Ative sua API Key em ⚙️ para falas espontâneas variadas com o Gemini."
+      };
+    }
+
+    function armSpontaneousTimer() {
+      clearTimeout(spontaneousTimer);
+      if (!spontaneousEnabled || isSpeaking || isProcessing) return;
+      spontaneousTimer = setTimeout(async () => {
+        if (!spontaneousEnabled || isSpeaking || isProcessing || isListening) {
+          armSpontaneousTimer();
+          return;
+        }
+        const idleFor = Date.now() - lastActivityAt;
+        if (idleFor < spontaneousMs * 0.8) {
+          armSpontaneousTimer();
+          return;
+        }
+        isProcessing = true;
+        moodCaption.textContent = "Agente puxando assunto espontaneamente...";
+        try {
+          let res;
+          if (apiKey) {
+            res = await callGemini(getSpontaneousPrompt(speakLangEl.value, levelEl.value));
+          } else {
+            res = fallbackSpontaneous(speakLangEl.value, subLangEl.value);
+          }
+          addMessage("ai", res.reply || "...", res.subtitle || "", "", res.tip || "⚡ Iniciativa espontânea");
+          isProcessing = false;
+          moodCaption.textContent = "Agente em modo dialógico espontâneo.";
+          speakText(res.reply, speakLangEl.value, res.subtitle);
+        } catch (_) {
+          isProcessing = false;
+          moodCaption.textContent = "Aguardando sua fala para retomar.";
+          armSpontaneousTimer();
+        }
+      }, spontaneousMs);
+    }
+
+    spontaneousBtn.addEventListener("click", () => {
+      spontaneousEnabled = !spontaneousEnabled;
+      localStorage.setItem(STORAGE_SPONTANEOUS, String(spontaneousEnabled));
+      spontaneousBtn.classList.toggle("active", spontaneousEnabled);
+      if (spontaneousEnabled) {
+        lastActivityAt = Date.now();
+        armSpontaneousTimer();
+        liveText.textContent = "Iniciativa espontânea ativada.";
+      } else {
+        clearTimeout(spontaneousTimer);
+        liveText.textContent = "Iniciativa espontânea pausada.";
+      }
+    });
+
+    spontaneousIntervalEl.addEventListener("change", () => {
+      spontaneousMs = Number(spontaneousIntervalEl.value) || 20000;
+      localStorage.setItem(STORAGE_SPONTANEOUS_MS, String(spontaneousMs));
+      armSpontaneousTimer();
+    });
+
+    avatarUpload.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        avatarImg.src = dataUrl;
+        try { localStorage.setItem(STORAGE_AVATAR, dataUrl); } catch (_) {}
+        moodCaption.textContent = "Avatar personalizado carregado no aparelho.";
+      };
+      reader.readAsDataURL(file);
+    });
+
     setupRecognition();
+    armSpontaneousTimer();
     const initialGreeting = "Hello! I'm ready for a voice conversation. What's on your mind?";
     addMessage("ai", initialGreeting, "Olá! Estou pronto para uma conversa por voz. O que você está pensando?", "", "Mãos livres ligado: responda após eu terminar de falar.");
     setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
