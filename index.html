@@ -112,6 +112,12 @@
       color: #86efac;
     }
 
+    .pill-btn.paused {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--warn);
+      color: #fde68a;
+    }
+
     .clear-btn:hover {
       background: rgba(239, 68, 68, 0.2);
       border-color: rgba(239, 68, 68, 0.5);
@@ -459,6 +465,7 @@
     <div class="brand">
       <h1>🎙️ PoliFala AI</h1>
       <div class="header-right">
+        <button class="pill-btn" id="pauseConvBtn" title="Pausar ou retomar toda a conversa (voz, microfone e iniciativa)">⏸️ Pausar</button>
         <button class="pill-btn active" id="handsFreeBtn" title="Alternar conversa contínua">🔁 Mãos livres</button>
         <button class="pill-btn active" id="spontaneousBtn" title="Iniciativa espontânea do agente">⚡ Espontâneo</button>
         <button class="clear-btn" id="clearChatBtn" title="Limpar conversa e histórico">🧹 Limpar</button>
@@ -585,6 +592,7 @@
     const modelSelect = document.getElementById("modelSelect");
     const modelInfoNote = document.getElementById("modelInfoNote");
 
+    const pauseConvBtn = document.getElementById("pauseConvBtn");
     const spontaneousBtn = document.getElementById("spontaneousBtn");
     const spontaneousIntervalEl = document.getElementById("spontaneousInterval");
     const avatarUpload = document.getElementById("avatarUpload");
@@ -612,6 +620,7 @@
     let recognition = null;
     let isListening = false;
     let handsFree = true;
+    let conversationPaused = false;
     let spontaneousEnabled = localStorage.getItem(STORAGE_SPONTANEOUS) !== "false";
     let spontaneousMs = Number(localStorage.getItem(STORAGE_SPONTANEOUS_MS) || 20000);
     let isSpeaking = false;
@@ -670,7 +679,7 @@
 
     function scheduleMicRestart(delayMs = 550) {
       clearTimeout(restartTimer);
-      if (!handsFree || isSpeaking || isProcessing) return;
+      if (conversationPaused || !handsFree || isSpeaking || isProcessing) return;
       restartTimer = setTimeout(() => {
         startMic();
       }, delayMs);
@@ -1086,7 +1095,7 @@
 
     function startMic() {
       if (!recognition) setupRecognition();
-      if (!recognition || isListening || isSpeaking || isProcessing) return;
+      if (conversationPaused || !recognition || isListening || isSpeaking || isProcessing) return;
       try {
         recognition.lang = speakLangEl.value;
         recognition.start();
@@ -1212,49 +1221,80 @@
 
     function getSpontaneousPrompt(lang, level) {
       const turn = spontaneousCount++;
+      const topics = [
+        "viagens e lugares que você adoraria conhecer",
+        "música, filmes ou séries que marcam fases da vida",
+        "comida, receitas rápidas ou o melhor café da manhã",
+        "tecnologia, jogos e como a IA muda o dia a dia",
+        "hábitos noturnos, descanso e produtividade",
+        "um dilema divertido de 'o que você escolheria'",
+        "histórias curiosas de infância ou aprendizados recentes"
+      ];
+      const topic = topics[turn % topics.length];
       const prompts = {
-        "pt-BR": [
-          "Puxe assunto de forma natural e curta sobre o dia de hoje ou algo interessante que aconteceu, como uma pessoa em conversa real.",
-          "Faça um comentário espontâneo e leve com uma pergunta curta para provocar reação do operador.",
-          "Traga uma curiosidade rápida ou um dilema simples do cotidiano para manter o diálogo vivo."
-        ],
-        "es-ES": [
-          "Inicia un tema natural y breve como en una conversación real, con una pregunta corta.",
-          "Haz un comentario espontáneo y cercano para invitar al operador a responder."
-        ],
-        "en-US": [
-          "Start a natural, brief topic like a real person in a live chat, ending with one short question.",
-          "Drop a casual, spontaneous observation or fun dilemma to keep the conversation flowing."
-        ]
+        "pt-BR": `Crie um assunto novo e espontâneo sobre ${topic}. Fale como um amigo em conversa de voz (1-2 frases curtas) e termine com uma pergunta direta.`,
+        "es-ES": `Crea un tema nuevo y espontáneo sobre ${topic}. Habla como en una charla de voz natural (1-2 frases cortas) y cierra con una pregunta.`,
+        "en-US": `Start a fresh, spontaneous topic about ${topic}. Sound like a real voice chat partner (1-2 short sentences) and end with one engaging question.`,
+        "fr-FR": `Lance un sujet spontané sur ${topic} comme à l'oral (1-2 phrases courtes) et termine par une question.`,
+        "de-DE": `Starte ein spontanes Thema über ${topic} wie in einem echten Gespräch (1-2 kurze Sätze) und stelle eine Frage.`,
+        "it-IT": `Avvia un argomento spontaneo su ${topic} in stile vocale naturale (1-2 frasi brevi) e chiudi con una domanda.`,
+        "ja-JP": `「${topic}」について自然な会話のように短い話題を出し（1〜2文）、最後に短い質問をしてください。`
       };
-      const pool = prompts[lang] || prompts["en-US"];
-      return `[Iniciativa espontânea #${turn + 1}, nível ${level}] ${pool[turn % pool.length]}`;
+      const base = prompts[lang] || prompts["en-US"];
+      return `[Iniciativa espontânea #${turn + 1}, nível ${level}] ${base}`;
     }
 
     function fallbackSpontaneous(lang, subLang) {
-      const lines = {
-        "pt-BR": "Ei, ainda por aí? O que você faria se tivesse uma tarde livre agora?",
-        "en-US": "Hey, still there? Quick thought: coffee or tea to keep your focus today?",
-        "es-ES": "¿Sigues ahí? Pregunta rápida: ¿prefieres empezar el día con calma o a toda velocidad?",
-        "fr-FR": "Tu es toujours là ? Question rapide : café ou thé pour garder le rythme ?",
-        "de-DE": "Noch da? Kurze Frage: lieber Kaffee oder Tee für den Fokus?",
-        "it-IT": "Ci sei ancora? Domanda veloce: caffè o tè per restare concentrato?",
-        "ja-JP": "まだいますか？集中するためにコーヒーと紅茶、どちらが好きですか？"
+      const idx = spontaneousCount++;
+      const bank = {
+        "pt-BR": [
+          "Mudando de assunto: se você pudesse viajar amanhã sem olhar o preço, para onde iria?",
+          "Papo rápido: qual trilha sonora combina com o seu ritmo hoje?",
+          "Dilema leve: mar ou montanha para desligar a cabeça de verdade?"
+        ],
+        "en-US": [
+          "Changing gears: if you could take a spontaneous trip tomorrow, where would you go?",
+          "Quick topic: what song or album always resets your mood?",
+          "Fun dilemma: cozy cabin in the mountains or a quiet beach at sunset?"
+        ],
+        "es-ES": [
+          "Cambiando de tema: si pudieras viajar mañana sin mirar el precio, ¿a dónde irías?",
+          "Pregunta rápida: ¿qué película verías diez veces sin cansarte?",
+          "Dilema ligero: ¿café por la mañana o algo dulce por la noche?"
+        ],
+        "fr-FR": [
+          "On change de sujet : si tu pouvais partir demain, quelle destination choisirais-tu ?",
+          "Question rapide : plutôt ville animée ou village calme pour te reposer ?"
+        ],
+        "de-DE": [
+          "Neues Thema: Wenn du morgen spontan verreisen könntest, wohin würde es gehen?",
+          "Kurze Frage: lieber Berge oder Meer zum Abschalten?"
+        ],
+        "it-IT": [
+          "Cambio argomento: se potessi partire domani, quale città sceglieresti?",
+          "Domanda veloce: film o serie tv per staccare la spina stasera?"
+        ],
+        "ja-JP": [
+          "話題を変えましょう：明日どこへでも旅行できるなら、どこに行きたいですか？",
+          "ちょっとした質問：リラックスしたいときは海と山、どちらを選びますか？"
+        ]
       };
-      const reply = lines[lang] || lines["en-US"];
-      const subtitle = subLang === "none" ? "" : (lines[subLang] || reply);
+      const arr = bank[lang] || bank["en-US"];
+      const subArr = bank[subLang] || arr;
+      const reply = arr[idx % arr.length];
+      const subtitle = subLang === "none" ? "" : subArr[idx % subArr.length];
       return {
         reply,
         subtitle,
-        tip: "⚡ Iniciativa espontânea (modo local)"
+        tip: "⚡ Novo assunto espontâneo (modo local)"
       };
     }
 
     function armSpontaneousTimer() {
       clearTimeout(spontaneousTimer);
-      if (!spontaneousEnabled || isSpeaking || isProcessing) return;
+      if (conversationPaused || !spontaneousEnabled || isSpeaking || isProcessing) return;
       spontaneousTimer = setTimeout(async () => {
-        if (!spontaneousEnabled || isSpeaking || isProcessing || isListening) {
+        if (conversationPaused || !spontaneousEnabled || isSpeaking || isProcessing || isListening) {
           armSpontaneousTimer();
           return;
         }
@@ -1283,6 +1323,29 @@
         }
       }, spontaneousMs);
     }
+
+    pauseConvBtn.addEventListener("click", () => {
+      conversationPaused = !conversationPaused;
+      pauseConvBtn.classList.toggle("paused", conversationPaused);
+      if (conversationPaused) {
+        clearTimeout(spontaneousTimer);
+        stopSpeech(false);
+        stopMic();
+        avatarFrame.classList.remove("speaking", "listening");
+        pauseConvBtn.textContent = "▶️ Retomar";
+        setStatus("Pausado", "warn");
+        liveText.textContent = "Conversa pausada. Toque em Retomar para continuar.";
+        moodCaption.textContent = "Áudio, microfone e iniciativa espontânea pausados.";
+      } else {
+        pauseConvBtn.textContent = "⏸️ Pausar";
+        lastActivityAt = Date.now();
+        setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
+        liveText.textContent = handsFree ? "Conversa retomada. Aguardando sua fala..." : "Conversa retomada.";
+        moodCaption.textContent = "Agente em modo dialógico espontâneo.";
+        if (handsFree) scheduleMicRestart(300);
+        armSpontaneousTimer();
+      }
+    });
 
     spontaneousBtn.addEventListener("click", () => {
       spontaneousEnabled = !spontaneousEnabled;
