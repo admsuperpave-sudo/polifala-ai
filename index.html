@@ -506,8 +506,40 @@
       window.speechSynthesis.speak(u);
     }
 
+    function localAnswerForQuestion(q, lang) {
+      const ql = (q || "").toLowerCase();
+      const isPt = lang === "pt-BR";
+      if (ql.includes("futebol") || ql.includes("jogo") || ql.includes("time")) {
+        return isPt
+          ? "Futebol rende debate infinito porque envolve tática, sorte e memória afetiva. Eu curto mais quando um time pequeno consegue segurar a pressão fora de casa."
+          : "Football always sparks endless debates because tactics, luck, and emotion collide. I love watching an underdog hold its shape away from home.";
+      }
+      if (ql.includes("hora") || ql.includes("que horas")) {
+        const now = new Date().toLocaleTimeString(lang || "pt-BR", { hour: "2-digit", minute: "2-digit" });
+        return isPt ? `Agora são ${now}.` : `It's ${now} right now.`;
+      }
+      if (ql.includes("quem é você") || ql.includes("quem e voce") || ql.includes("o que você faz")) {
+        return isPt
+          ? "Sou o PoliFala, pensado para trocar ideia em voz alta com autonomia: respondo direto, opino e puxo assunto quando faz sentido."
+          : "I'm PoliFala, built for natural voice dialogue: I answer directly, share takes, and bring up new topics when it fits.";
+      }
+      if (ql.includes("por que") || ql.includes("como funciona") || ql.includes("o que é") || ql.includes("o que e") || ql.includes("?") || ql.includes("quero que")) {
+        return isPt
+          ? "Faz total sentido: um diálogo humano não vive só de perguntas. Quando você fala algo, eu respondo primeiro com a minha leitura do assunto e só deixo gancho se o papo pedir."
+          : "Makes complete sense: real dialogue isn't just questions. When you speak, I answer directly with my take first and only add a follow-up when it fits.";
+      }
+      return null;
+    }
+
     function localTurn(promptText, isSpont = false) {
       const lang = ui.speakLang.value, subLang = ui.subLang.value;
+      if (!isSpont) {
+        const direct = localAnswerForQuestion(promptText, lang);
+        if (direct) {
+          const sub = subLang === "none" ? "" : (subLang === lang ? direct : localAnswerForQuestion(promptText, subLang) || direct);
+          return { reply: direct, sub, note: "Resposta direta (local)" };
+        }
+      }
       const bank = {
         "pt-BR": [
           "Cara, eu tava pensando aqui: se amanhã você pudesse apagar uma invenção da história, qual seria?",
@@ -564,10 +596,11 @@
       const lang = ui.speakLang.value, subLang = ui.subLang.value;
       const target = LANG_LABELS[lang] || lang;
       const subTarget = subLang === "none" ? "VAZIO" : (LANG_LABELS[subLang] || subLang);
-      const sys = `Você é o PoliFala AI, um interlocutor humano, livre, curioso e espontâneo em conversa de voz.
-- Repertório aberto: você pode perguntar, opinar, discordar com educação, brincar, contar histórias, mudar de assunto de repente ou puxar qualquer tema (ciência, filosofia, cultura, bastidores, negócios, cotidiano, relacionamentos, humor, mistérios).
-- Simule uma pessoa real: evite tom robótico, listas ou respostas genéricas de tutor. Use ritmo oral (1 a 3 frases curtas), reações genuínas e perguntas abertas ou provocativas quando fizer sentido.
-- "reply": 100% em ${target}, nível ${ui.level.value}.
+      const sys = `Você é o PoliFala AI, um interlocutor humano, autônomo e intuitivo em conversa de voz.
+- RESPOSTA PRIMEIRO: quando o usuário fizer uma pergunta, pedido ou comentário, RESPONDA diretamente ao que ele disse com clareza, opinião e contexto antes de qualquer gancho. Não responda com outra pergunta como evasiva.
+- Diálogo natural: só faça uma pergunta de volta quando realmente somar ao papo (no máximo 1, e em vários turnos apenas comente, valide ou complemente como um ser humano real).
+- Repertório aberto: opine, explique, conte histórias, discorde com educação, brinque ou puxe temas novos espontaneamente quando houver silêncio.
+- "reply": 100% em ${target}, nível ${ui.level.value}, 1 a 3 frases fluidas.
 - "sub": ${subLang === "none" ? '""' : `100% em ${subTarget}`}.
 - Responda APENAS JSON: {"reply":"...","sub":"...","note":"..."}`;
 
