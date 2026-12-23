@@ -3,32 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070d19" />
   <link rel="manifest" href="./manifest.json" />
-  <title>PoliFala AI — Agente de Voz Contínuo</title>
+  <title>PoliFala AI — Studio de Conversação por Voz</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #334155;
+      --bg: #070d19;
+      --bg-2: #0d1629;
+      --panel: rgba(17, 27, 46, 0.88);
+      --panel-strong: #132038;
+      --line: rgba(148, 163, 184, 0.16);
       --primary: #38bdf8;
-      --primary-dark: #0284c7;
+      --primary-2: #0284c7;
       --accent: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --radius: 14px;
+      --radius: 18px;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 
     body {
-      background: var(--bg);
+      background: radial-gradient(circle at top, #132444 0%, var(--bg) 52%);
       color: var(--text);
       height: 100dvh;
       display: flex;
@@ -36,497 +34,212 @@
       overflow: hidden;
     }
 
-    header {
-      background: var(--surface);
-      padding: 12px 14px;
-      border-bottom: 1px solid #334155;
+    /* Top bar */
+    .topbar {
       display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-
-    .brand {
-      display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(11, 19, 36, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
       flex-wrap: wrap;
     }
 
-    .brand h1 {
-      font-size: 1.02rem;
-      font-weight: 700;
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary), #6366f1);
+      display: grid; place-items: center; font-weight: 800; color: #050a14;
     }
+    .brand-title { font-size: 1rem; font-weight: 800; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 0.7rem; color: var(--muted); }
 
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .btn {
+      height: 34px; padding: 0 11px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--panel-strong);
+      color: var(--text); font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
     }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: var(--primary); color: #05101f; border-color: transparent; font-weight: 700; }
+    .btn.ok { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    .btn.warn { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+    .btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
 
-    .status-badge {
-      font-size: 0.72rem;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(34, 197, 94, 0.15);
-      color: var(--accent);
-      font-weight: 600;
-      white-space: nowrap;
+    .badge {
+      font-size: 0.72rem; padding: 5px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14); color: var(--primary); font-weight: 700;
     }
+    .badge.warn { background: rgba(245, 158, 11, 0.16); color: var(--warn); }
+    .badge.ok { background: rgba(34, 197, 94, 0.16); color: var(--accent); }
 
-    .status-badge.warn {
-      background: rgba(245, 158, 11, 0.15);
-      color: var(--warn);
-    }
-
-    .status-badge.speaking {
-      background: rgba(56, 189, 248, 0.18);
-      color: var(--primary);
-    }
-
-    .pill-btn, .gear-btn, .clear-btn {
-      background: var(--surface-2);
-      border: 1px solid transparent;
-      color: var(--text);
-      height: 32px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.78rem;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 9px;
-      gap: 4px;
-    }
-
-    .pill-btn.active {
-      background: rgba(34, 197, 94, 0.2);
-      border-color: var(--accent);
-      color: #86efac;
-    }
-
-    .pill-btn.paused {
-      background: rgba(245, 158, 11, 0.22);
-      border-color: var(--warn);
-      color: #fde68a;
-    }
-
-    .clear-btn:hover {
-      background: rgba(239, 68, 68, 0.2);
-      border-color: rgba(239, 68, 68, 0.5);
-      color: #fca5a5;
-    }
-
-    .controls-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-    }
-
-    @media (max-width: 520px) {
-      .controls-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-      .level-wrap {
-        grid-column: span 2;
-      }
-    }
-
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    label {
-      font-size: 0.7rem;
-      color: var(--muted);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-
-    select, input[type="password"] {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--surface-2);
-      border-radius: 8px;
-      padding: 7px 8px;
-      font-size: 0.85rem;
-      outline: none;
-      width: 100%;
-    }
-
-    .settings-panel {
+    /* Drawer / Settings */
+    .drawer {
       display: none;
-      background: #0b1220;
-      border: 1px solid var(--surface-2);
-      border-radius: 10px;
-      padding: 10px;
-      gap: 8px;
+      padding: 12px 16px;
+      background: #091120;
+      border-bottom: 1px solid var(--line);
+      gap: 10px;
       flex-direction: column;
+      flex-shrink: 0;
+      max-height: 46dvh;
+      overflow-y: auto;
+    }
+    .drawer.open { display: flex; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 720px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+    .field input, .field select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--line);
+      border-radius: 10px; padding: 8px 10px; font-size: 0.85rem; outline: none;
     }
 
-    .settings-panel.open {
-      display: flex;
-    }
-
-    .settings-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .settings-row input {
-      flex: 1;
-      min-width: 180px;
-    }
-
-    .save-key-btn, .secondary-btn {
-      border: none;
-      border-radius: 8px;
-      padding: 0 12px;
-      height: 34px;
-      font-weight: 700;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-
-    .save-key-btn {
-      background: var(--primary);
-      color: var(--bg);
-    }
-
-    .secondary-btn {
-      background: var(--surface-2);
-      color: var(--text);
-    }
-
-    .settings-note {
-      font-size: 0.72rem;
-      color: var(--muted);
-    }
-
-    .avatar-stage {
-      background: linear-gradient(180deg, #0b1326 0%, #091120 100%);
-      border-bottom: 1px solid var(--surface-2);
-      padding: 10px 14px;
-      display: flex;
+    /* Live stage */
+    .stage {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
+      padding: 12px 16px;
+      background: linear-gradient(180deg, rgba(15, 25, 45, 0.9), rgba(9, 16, 31, 0.95));
+      border-bottom: 1px solid var(--line);
       flex-shrink: 0;
     }
 
-    .avatar-frame {
-      position: relative;
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      overflow: hidden;
-      border: 2px solid var(--primary);
-      background: #111827;
-      flex-shrink: 0;
+    .avatar-wrap {
+      position: relative; width: 64px; height: 64px; border-radius: 50%;
+      border: 2px solid var(--primary); overflow: hidden; background: #111b2e;
       transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
-
-    .avatar-frame.speaking {
+    .avatar-wrap.speaking {
       border-color: var(--accent);
-      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
-      animation: avatarTalk 0.65s ease-in-out infinite alternate;
+      box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.22);
+      animation: pulseTalk 0.65s infinite alternate;
     }
-
-    .avatar-frame.listening {
+    .avatar-wrap.listening {
       border-color: var(--danger);
-      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.22);
+      box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.22);
     }
+    @keyframes pulseTalk { from { transform: scale(1); } to { transform: scale(1.06); } }
 
-    @keyframes avatarTalk {
-      from { transform: scale(1); }
-      to { transform: scale(1.05); }
+    .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+
+    .wave {
+      display: flex; align-items: center; gap: 3px; height: 22px;
     }
-
-    .avatar-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: 50% 14%;
-      display: block;
+    .wave span {
+      width: 3px; height: 6px; border-radius: 999px; background: var(--primary);
+      opacity: 0.45; transition: height 0.15s ease;
     }
-
-    .avatar-mouth {
-      position: absolute;
-      left: 50%;
-      bottom: 14%;
-      transform: translateX(-50%);
-      width: 14px;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.72);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.15s ease;
+    .avatar-wrap.speaking ~ .stage-info .wave span {
+      background: var(--accent); opacity: 1;
+      animation: waveBar 0.48s infinite ease-in-out alternate;
     }
+    .wave span:nth-child(2) { animation-delay: 0.1s; }
+    .wave span:nth-child(3) { animation-delay: 0.2s; }
+    .wave span:nth-child(4) { animation-delay: 0.3s; }
+    .wave span:nth-child(5) { animation-delay: 0.15s; }
+    @keyframes waveBar { from { height: 5px; } to { height: 22px; } }
 
-    .avatar-frame.speaking .avatar-mouth {
-      opacity: 1;
-      animation: mouthMove 0.28s infinite alternate;
+    .stage-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .stage-line { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stage-sub { font-size: 0.76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Topic chips */
+    .topics {
+      display: flex; gap: 6px; padding: 8px 16px; overflow-x: auto;
+      background: rgba(9, 16, 31, 0.7); border-bottom: 1px solid var(--line); flex-shrink: 0;
     }
-
-    @keyframes mouthMove {
-      from { width: 10px; height: 3px; }
-      to { width: 18px; height: 9px; }
+    .chip {
+      border: 1px solid var(--line); background: var(--panel); color: var(--text);
+      padding: 5px 11px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
     }
+    .chip:hover { border-color: var(--primary); color: var(--primary); }
 
-    .stage-meta {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+    /* Chat stream */
+    .stream {
+      flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px;
     }
-
-    .live-stage {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .live-text {
-      font-size: 0.84rem;
-      color: #e2e8f0;
-      flex: 1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .stop-audio-btn {
-      background: rgba(239, 68, 68, 0.18);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      border-radius: 8px;
-      padding: 4px 9px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: none;
-    }
-
-    .stop-audio-btn.visible {
-      display: inline-block;
-    }
-
-    main {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      scroll-behavior: smooth;
-    }
-
     .msg {
-      max-width: 88%;
-      padding: 11px 14px;
-      border-radius: var(--radius);
-      line-height: 1.45;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      max-width: min(86%, 720px); padding: 12px 15px; border-radius: var(--radius);
+      display: flex; flex-direction: column; gap: 6px; line-height: 1.48;
     }
+    .msg.user { align-self: flex-end; background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border-bottom-right-radius: 5px; }
+    .msg.ai { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 5px; }
+    .msg-meta { font-size: 0.68rem; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; }
+    .msg-text { font-size: 0.96rem; font-weight: 500; }
+    .msg-sub { font-size: 0.82rem; color: #7dd3fc; border-top: 1px solid var(--line); padding-top: 6px; }
+    .msg-note { font-size: 0.76rem; color: #86efac; background: rgba(34, 197, 94, 0.1); padding: 5px 8px; border-radius: 8px; }
+    .msg-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .mini { border: 1px solid var(--line); background: rgba(255,255,255,0.05); color: var(--text); font-size: 0.72rem; padding: 4px 8px; border-radius: 7px; cursor: pointer; }
 
-    .msg.user {
-      align-self: flex-end;
-      background: var(--primary-dark);
-      color: #fff;
-      border-bottom-right-radius: 4px;
+    /* Composer */
+    .composer {
+      display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+      background: rgba(11, 19, 36, 0.95); border-top: 1px solid var(--line); flex-shrink: 0;
     }
-
-    .msg.ai {
-      align-self: flex-start;
-      background: var(--surface);
-      border: 1px solid var(--surface-2);
-      border-bottom-left-radius: 4px;
+    .composer input {
+      flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+      border-radius: 999px; padding: 11px 16px; font-size: 0.92rem; outline: none;
     }
-
-    .msg-main {
-      font-size: 0.96rem;
-      font-weight: 500;
+    .circle {
+      width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
+      display: grid; place-items: center; font-size: 1.1rem; flex-shrink: 0;
     }
-
-    .msg-subtitle {
-      font-size: 0.82rem;
-      color: #bae6fd;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      padding-top: 5px;
-    }
-
-    .msg-correction {
-      font-size: 0.79rem;
-      color: #fde68a;
-      background: rgba(245, 158, 11, 0.12);
-      padding: 6px 8px;
-      border-radius: 6px;
-    }
-
-    .msg-tip {
-      font-size: 0.78rem;
-      color: #86efac;
-      background: rgba(34, 197, 94, 0.1);
-      padding: 5px 8px;
-      border-radius: 6px;
-    }
-
-    .msg-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .mini-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: none;
-      color: var(--muted);
-      font-size: 0.75rem;
-      padding: 4px 8px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    footer {
-      background: var(--surface);
-      padding: 10px 12px;
-      border-top: 1px solid var(--surface-2);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    #textInput {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid var(--surface-2);
-      border-radius: 999px;
-      padding: 11px 16px;
-      color: var(--text);
-      font-size: 0.92rem;
-      outline: none;
-    }
-
-    .icon-btn {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 1.15rem;
-      flex-shrink: 0;
-    }
-
-    #micBtn {
-      background: var(--surface-2);
-      color: var(--text);
-    }
-
-    #micBtn.listening {
-      background: var(--danger);
-      color: #fff;
-      animation: pulse 1.1s infinite;
-    }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
-      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-    }
-
-    #sendBtn {
-      background: var(--primary);
-      color: var(--bg);
-      font-weight: 700;
-    }
+    .mic { background: var(--panel-strong); color: var(--text); border: 1px solid var(--line); }
+    .mic.on { background: var(--danger); color: #fff; animation: pulseMic 1.1s infinite; }
+    @keyframes pulseMic { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); } 70% { box-shadow: 0 0 0 11px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+    .send { background: var(--primary); color: #05101f; font-weight: 800; }
   </style>
 </head>
 <body>
-
-  <header>
+  <header class="topbar">
     <div class="brand">
-      <h1>🎙️ PoliFala AI</h1>
-      <div class="header-right">
-        <button class="pill-btn" id="pauseConvBtn" title="Pausar ou retomar toda a conversa (voz, microfone e iniciativa)">⏸️ Pausar</button>
-        <button class="pill-btn active" id="handsFreeBtn" title="Alternar conversa contínua">🔁 Mãos livres</button>
-        <button class="pill-btn active" id="spontaneousBtn" title="Iniciativa espontânea do agente">⚡ Espontâneo</button>
-        <button class="clear-btn" id="clearChatBtn" title="Limpar conversa e histórico">🧹 Limpar</button>
-        <span class="status-badge" id="statusBadge">Pronto</span>
-        <button class="gear-btn" id="gearBtn" title="Configurar chave e modelo da API">⚙️</button>
+      <div class="brand-mark">PF</div>
+      <div>
+        <div class="brand-title">PoliFala AI</div>
+        <div class="brand-sub">Voz contínua • Multi-idioma • Espontâneo</div>
       </div>
     </div>
 
-    <div class="settings-panel" id="settingsPanel">
-      <label for="apiKeyInput">Chave da API do Gemini</label>
-      <div class="settings-row">
-        <input type="password" id="apiKeyInput" placeholder="Cole sua API Key aqui..." />
-        <button class="save-key-btn" id="saveKeyBtn">Salvar</button>
-        <button class="secondary-btn" id="detectModelsBtn" title="Detectar modelos compatíveis via ListModels">Detectar modelos</button>
-      </div>
-
-      <div class="control-group">
-        <label for="modelSelect">Modelo Gemini (evita erro HTTP 404)</label>
-        <select id="modelSelect">
-          <option value="auto" selected>Automático (ListModels + fallback)</option>
-          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-        </select>
-      </div>
-
-      <div class="settings-row">
-        <div class="control-group" style="flex:1;min-width:160px;">
-          <label for="spontaneousInterval">Intervalo de iniciativa espontânea</label>
-          <select id="spontaneousInterval">
-            <option value="12000">12s (bem ativo)</option>
-            <option value="20000" selected>20s (natural)</option>
-            <option value="35000">35s (calmo)</option>
-          </select>
-        </div>
-        <div class="control-group" style="flex:1;min-width:160px;">
-          <label for="avatarUpload">Rosto / Avatar do agente</label>
-          <input type="file" id="avatarUpload" accept="image/*" style="background:var(--bg);color:var(--text);border:1px solid var(--surface-2);border-radius:8px;padding:5px 8px;font-size:0.78rem;" />
-        </div>
-      </div>
-
-      <div class="settings-note" id="modelInfoNote">
-        Salva localmente neste aparelho. Em "Automático", o app consulta ListModels e faz fallback se algum modelo retornar 404.
-      </div>
+    <div class="top-actions">
+      <button class="btn" id="pauseBtn">⏸️ Pausar</button>
+      <button class="btn ok" id="handsFreeBtn">🔁 Mãos livres</button>
+      <button class="btn ok" id="spontaneousBtn">⚡ Espontâneo</button>
+      <button class="btn" id="exportBtn" title="Exportar conversa em JSON">📤 Exportar</button>
+      <button class="btn danger" id="clearBtn">🧹 Limpar</button>
+      <span class="badge warn" id="badge">Modo local</span>
+      <button class="btn" id="settingsBtn">⚙️</button>
     </div>
+  </header>
 
-    <div class="controls-grid">
-      <div class="control-group">
-        <label for="speakLang">Idioma do Diálogo</label>
+  <section class="drawer" id="drawer">
+    <div class="grid-3">
+      <div class="field">
+        <label for="speakLang">Idioma do diálogo (áudio)</label>
         <select id="speakLang">
-          <option value="en-US">Inglês (EUA)</option>
+          <option value="pt-BR">Português (BR)</option>
+          <option value="en-US" selected>Inglês (EUA)</option>
           <option value="es-ES">Espanhol</option>
           <option value="fr-FR">Francês</option>
           <option value="de-DE">Alemão</option>
           <option value="it-IT">Italiano</option>
           <option value="ja-JP">Japonês</option>
-          <option value="pt-BR">Português (BR)</option>
         </select>
       </div>
-
-      <div class="control-group">
-        <label for="subLang">Idioma da Legenda</label>
+      <div class="field">
+        <label for="subLang">Idioma da legenda</label>
         <select id="subLang">
           <option value="pt-BR" selected>Português (BR)</option>
           <option value="en-US">Inglês (EUA)</option>
@@ -537,854 +250,517 @@
           <option value="none">Sem legenda</option>
         </select>
       </div>
-
-      <div class="control-group level-wrap">
-        <label for="levelSelect">Nível</label>
-        <select id="levelSelect">
-          <option value="iniciante">Iniciante</option>
-          <option value="intermediario" selected>Intermediário</option>
-          <option value="avancado">Avançado</option>
+      <div class="field">
+        <label for="level">Nível & Velocidade</label>
+        <select id="level">
+          <option value="iniciante">Iniciante (0.85x)</option>
+          <option value="intermediario" selected>Intermediário (0.98x)</option>
+          <option value="avancado">Avançado (1.10x)</option>
         </select>
       </div>
     </div>
-  </header>
 
-  <div class="avatar-stage">
-    <div class="avatar-frame" id="avatarFrame">
-      <img id="avatarImg" alt="Rosto do agente" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' fill='%23111827'/%3E%3Cpath d='M24 44 L36 22 L48 38 L60 12 L72 38 L86 20 L94 44 L106 38 L92 60 L28 60 L14 40 Z' fill='%231e293b'/%3E%3Ccircle cx='60' cy='68' r='26' fill='%23e2c7b3'/%3E%3Crect x='38' y='92' width='44' height='28' rx='10' fill='%231e3a8a'/%3E%3Ccircle cx='50' cy='66' r='3' fill='%230f172a'/%3E%3Ccircle cx='70' cy='66' r='3' fill='%230f172a'/%3E%3Cpath d='M53 78 Q60 83 67 78' stroke='%230f172a' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
-      <div class="avatar-mouth"></div>
-    </div>
-    <div class="stage-meta">
-      <div class="live-stage">
-        <div class="live-text" id="liveText">Pronto para iniciar a conversa por voz.</div>
-        <button class="stop-audio-btn" id="stopAudioBtn">⏹ Parar voz</button>
+    <div class="grid-2">
+      <div class="field">
+        <label for="apiKey">Gemini API Key (opcional)</label>
+        <div style="display:flex;gap:6px;">
+          <input type="password" id="apiKey" placeholder="AIza..." style="flex:1;" />
+          <button class="btn primary" id="saveKeyBtn">Salvar</button>
+        </div>
       </div>
-      <div class="settings-note" id="moodCaption">Agente em modo dialógico espontâneo • envie uma imagem em ⚙️ para fixar o rosto.</div>
+      <div class="field">
+        <label for="modelSelect">Modelo Gemini</label>
+        <div style="display:flex;gap:6px;">
+          <select id="modelSelect" style="flex:1;">
+            <option value="auto" selected>Automático (2.5-flash-lite → 2.5-flash)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          </select>
+          <button class="btn" id="detectBtn">ListModels</button>
+        </div>
+      </div>
     </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="spontaneousInterval">Iniciativa espontânea</label>
+        <select id="spontaneousInterval">
+          <option value="12000">12s (bem ativo)</option>
+          <option value="20000" selected>20s (natural)</option>
+          <option value="35000">35s (calmo)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="avatarFile">Avatar / Rosto do agente</label>
+        <input type="file" id="avatarFile" accept="image/*" />
+      </div>
+    </div>
+    <div class="brand-sub" id="diag">Pronto • Respostas com timeout curto e fallback multi-idioma.</div>
+  </section>
+
+  <div class="stage">
+    <div class="avatar-wrap" id="avatarWrap">
+      <img id="avatarImg" alt="Avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' fill='%23111b2e'/%3E%3Ccircle cx='60' cy='54' r='25' fill='%23e5c7b2'/%3E%3Cpath d='M28 106 Q60 78 92 106' fill='%2338bdf8'/%3E%3Ccircle cx='50' cy='52' r='3.5' fill='%230f172a'/%3E%3Ccircle cx='70' cy='52' r='3.5' fill='%230f172a'/%3E%3Cpath d='M51 64 Q60 71 69 64' stroke='%230f172a' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+    </div>
+    <div class="stage-info">
+      <div class="stage-line" id="stageLine">Pronto para conversar.</div>
+      <div class="stage-sub" id="stageSub">Toque no microfone, digite ou deixe o agente puxar assunto.</div>
+      <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+    <button class="btn danger" id="stopVoiceBtn" style="display:none;">⏹ Parar</button>
   </div>
 
-  <main id="chat"></main>
+  <div class="topics" id="topics">
+    <button class="chip" data-topic="viagens">✈️ Viagens</button>
+    <button class="chip" data-topic="musica">🎵 Música & Filmes</button>
+    <button class="chip" data-topic="comida">🍕 Gastronomia</button>
+    <button class="chip" data-topic="ia">🤖 Futuro & IA</button>
+    <button class="chip" data-topic="dilema">🎲 Dilema rápido</button>
+  </div>
 
-  <footer>
-    <button class="icon-btn" id="micBtn" title="Falar / Pausar">🎤</button>
-    <input type="text" id="textInput" placeholder="Ou digite sua mensagem..." autocomplete="off" />
-    <button class="icon-btn" id="sendBtn" title="Enviar">➤</button>
+  <main class="stream" id="stream"></main>
+
+  <footer class="composer">
+    <button class="circle mic" id="micBtn" title="Microfone">🎤</button>
+    <input type="text" id="input" placeholder="Fale ou digite uma mensagem..." autocomplete="off" />
+    <button class="circle send" id="sendBtn" title="Enviar">➤</button>
   </footer>
 
   <script>
-    const chat = document.getElementById("chat");
-    const speakLangEl = document.getElementById("speakLang");
-    const subLangEl = document.getElementById("subLang");
-    const levelEl = document.getElementById("levelSelect");
-    const textInput = document.getElementById("textInput");
-    const sendBtn = document.getElementById("sendBtn");
-    const micBtn = document.getElementById("micBtn");
-    const statusBadge = document.getElementById("statusBadge");
-    const liveText = document.getElementById("liveText");
-    const stopAudioBtn = document.getElementById("stopAudioBtn");
-    const handsFreeBtn = document.getElementById("handsFreeBtn");
-    const clearChatBtn = document.getElementById("clearChatBtn");
-    const gearBtn = document.getElementById("gearBtn");
-    const settingsPanel = document.getElementById("settingsPanel");
-    const apiKeyInput = document.getElementById("apiKeyInput");
-    const saveKeyBtn = document.getElementById("saveKeyBtn");
-    const detectModelsBtn = document.getElementById("detectModelsBtn");
-    const modelSelect = document.getElementById("modelSelect");
-    const modelInfoNote = document.getElementById("modelInfoNote");
-
-    const pauseConvBtn = document.getElementById("pauseConvBtn");
-    const spontaneousBtn = document.getElementById("spontaneousBtn");
-    const spontaneousIntervalEl = document.getElementById("spontaneousInterval");
-    const avatarUpload = document.getElementById("avatarUpload");
-    const avatarFrame = document.getElementById("avatarFrame");
-    const avatarImg = document.getElementById("avatarImg");
-    const moodCaption = document.getElementById("moodCaption");
-
-    const STORAGE_KEY = "polifala_gemini_api_key";
-    const STORAGE_MODEL = "polifala_gemini_model";
-    const STORAGE_AVATAR = "polifala_avatar_data_url";
-    const STORAGE_SPONTANEOUS = "polifala_spontaneous_enabled";
-    const STORAGE_SPONTANEOUS_MS = "polifala_spontaneous_ms";
-    const FALLBACK_MODELS = [
-      "gemini-2.5-flash-lite",
-      "gemini-2.5-flash"
-    ];
-
-    let apiKey = (localStorage.getItem(STORAGE_KEY) || "").trim();
-    let preferredModel = localStorage.getItem(STORAGE_MODEL) || "auto";
-    let discoveredModels = [];
-
-    apiKeyInput.value = apiKey;
-    modelSelect.value = preferredModel;
-
-    let recognition = null;
-    let isListening = false;
-    let handsFree = true;
-    let conversationPaused = false;
-    let spontaneousEnabled = localStorage.getItem(STORAGE_SPONTANEOUS) !== "false";
-    let spontaneousMs = Number(localStorage.getItem(STORAGE_SPONTANEOUS_MS) || 20000);
-    let isSpeaking = false;
-    let isProcessing = false;
-    let speechSeq = 0;
-    let lastTranscript = "";
-    let history = [];
-    let restartTimer = null;
-    let spontaneousTimer = null;
-    let lastActivityAt = Date.now();
-    let spontaneousCount = 0;
-
-    const savedAvatar = localStorage.getItem(STORAGE_AVATAR);
-    if (savedAvatar) avatarImg.src = savedAvatar;
-    spontaneousBtn.classList.toggle("active", spontaneousEnabled);
-    spontaneousIntervalEl.value = String(spontaneousMs);
-
-    const langNames = {
+    const K = {
+      key: "polifala_gemini_api_key",
+      model: "polifala_gemini_model",
+      working: "polifala_gemini_working_model",
+      avatar: "polifala_avatar_data_url",
+      spont: "polifala_spontaneous_enabled",
+      spontMs: "polifala_spontaneous_ms",
+      session: "polifala_session_v1"
+    };
+    const MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+    const LANG_LABELS = {
+      "pt-BR": "Português (Brasil)",
       "en-US": "Inglês (EUA)",
       "es-ES": "Espanhol",
       "fr-FR": "Francês",
       "de-DE": "Alemão",
       "it-IT": "Italiano",
-      "ja-JP": "Japonês",
-      "pt-BR": "Português (Brasil)",
-      "none": "nenhum"
+      "ja-JP": "Japonês"
     };
 
-    function setStatus(text, mode = "ok") {
-      statusBadge.textContent = text;
-      statusBadge.classList.remove("warn", "speaking");
-      if (mode === "warn") statusBadge.classList.add("warn");
-      if (mode === "speaking") statusBadge.classList.add("speaking");
-    }
+    const $ = id => document.getElementById(id);
+    const ui = {
+      pauseBtn: $("pauseBtn"), handsFreeBtn: $("handsFreeBtn"), spontaneousBtn: $("spontaneousBtn"),
+      exportBtn: $("exportBtn"), clearBtn: $("clearBtn"), badge: $("badge"), settingsBtn: $("settingsBtn"),
+      drawer: $("drawer"), speakLang: $("speakLang"), subLang: $("subLang"), level: $("level"),
+      apiKey: $("apiKey"), saveKeyBtn: $("saveKeyBtn"), modelSelect: $("modelSelect"), detectBtn: $("detectBtn"),
+      spontaneousInterval: $("spontaneousInterval"), avatarFile: $("avatarFile"), diag: $("diag"),
+      avatarWrap: $("avatarWrap"), avatarImg: $("avatarImg"), stageLine: $("stageLine"), stageSub: $("stageSub"),
+      stopVoiceBtn: $("stopVoiceBtn"), topics: $("topics"), stream: $("stream"),
+      micBtn: $("micBtn"), input: $("input"), sendBtn: $("sendBtn")
+    };
 
-    function pickVoiceForLang(lang) {
-      if (!("speechSynthesis" in window)) return null;
-      const voices = window.speechSynthesis.getVoices() || [];
-      const exact = voices.find(v => v.lang.toLowerCase() === lang.toLowerCase());
-      if (exact) return exact;
-      const prefix = lang.split("-")[0].toLowerCase();
-      return voices.find(v => v.lang.toLowerCase().startsWith(prefix)) || null;
-    }
+    let state = {
+      apiKey: (localStorage.getItem(K.key) || "").trim(),
+      model: localStorage.getItem(K.model) || "auto",
+      paused: false,
+      handsFree: true,
+      spontaneous: localStorage.getItem(K.spont) !== "false",
+      spontaneousMs: Number(localStorage.getItem(K.spontMs) || 20000),
+      listening: false,
+      speaking: false,
+      busy: false,
+      seq: 0,
+      topicIdx: 0,
+      lastActivity: Date.now(),
+      history: [],
+      messages: []
+    };
 
-    function stopSpeech(shouldRestartMic = false) {
-      speechSeq++;
-      isSpeaking = false;
-      stopAudioBtn.classList.remove("visible");
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      if (shouldRestartMic && handsFree && !isProcessing) {
-        scheduleMicRestart(250);
-      }
-    }
+    ui.apiKey.value = state.apiKey;
+    ui.modelSelect.value = state.model;
+    ui.spontaneousInterval.value = String(state.spontaneousMs);
+    const savedAvatar = localStorage.getItem(K.avatar);
+    if (savedAvatar) ui.avatarImg.src = savedAvatar;
 
-    function scheduleMicRestart(delayMs = 550) {
-      clearTimeout(restartTimer);
-      if (conversationPaused || !handsFree || isSpeaking || isProcessing) return;
-      restartTimer = setTimeout(() => {
-        startMic();
-      }, delayMs);
-    }
+    let recognition = null, restartTimer = null, spontTimer = null, lastTranscript = "";
 
-    function speakText(text, lang, subtitle = "") {
-      if (!("speechSynthesis" in window) || !text) {
-        scheduleMicRestart(400);
-        return;
-      }
-
-      stopMic();
-      window.speechSynthesis.cancel();
-
-      const targetAudioLang = speakLangEl.value || lang;
-      const activeSub = (subLangEl.value === "none") ? "" : (subtitle || "");
-      const currentSeq = ++speechSeq;
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = targetAudioLang;
-      const voice = pickVoiceForLang(targetAudioLang);
-      if (voice) {
-        utter.voice = voice;
-        utter.lang = voice.lang || targetAudioLang;
-      }
-      utter.rate = levelEl.value === "iniciante" ? 0.85 : levelEl.value === "avancado" ? 1.08 : 0.96;
-
-      isSpeaking = true;
-      avatarFrame.classList.remove("listening");
-      avatarFrame.classList.add("speaking");
-      stopAudioBtn.classList.add("visible");
-      setStatus("Falando...", "speaking");
-      liveText.textContent = activeSub ? `🔊 [${targetAudioLang}] ${text} — 💬 [${subLangEl.value}] ${activeSub}` : `🔊 [${targetAudioLang}] ${text}`;
-
-      const finishTurn = () => {
-        if (currentSeq !== speechSeq) return;
-        isSpeaking = false;
-        avatarFrame.classList.remove("speaking");
-        stopAudioBtn.classList.remove("visible");
-        lastActivityAt = Date.now();
-        setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
-        liveText.textContent = handsFree ? "Aguardando sua fala..." : "Toque no microfone para responder.";
-        scheduleMicRestart(550);
-        armSpontaneousTimer();
-      };
-
-      utter.onend = finishTurn;
-      utter.onerror = finishTurn;
-
-      window.speechSynthesis.speak(utter);
-    }
-
-    function addMessage(sender, text, subtitle = "", correction = "", tip = "") {
-      const div = document.createElement("div");
-      div.className = `msg ${sender}`;
-
-      const main = document.createElement("div");
-      main.className = "msg-main";
-      main.textContent = text;
-      div.appendChild(main);
-
-      if (subtitle && subLangEl.value !== "none") {
-        const subDiv = document.createElement("div");
-        subDiv.className = "msg-subtitle";
-        subDiv.textContent = `💬 ${subtitle}`;
-        div.appendChild(subDiv);
-      }
-
-      if (correction && sender === "ai") {
-        const corrDiv = document.createElement("div");
-        corrDiv.className = "msg-correction";
-        corrDiv.textContent = `✍️ Correção: ${correction}`;
-        div.appendChild(corrDiv);
-      }
-
-      if (tip && sender === "ai") {
-        const tipDiv = document.createElement("div");
-        tipDiv.className = "msg-tip";
-        tipDiv.textContent = `✨ ${tip}`;
-        div.appendChild(tipDiv);
-      }
-
-      if (sender === "ai") {
-        const actions = document.createElement("div");
-        actions.className = "msg-actions";
-        const replay = document.createElement("button");
-        replay.className = "mini-btn";
-        replay.textContent = "🔊 Ouvir novamente";
-        replay.onclick = () => speakText(text, speakLangEl.value, subtitle);
-        actions.appendChild(replay);
-        div.appendChild(actions);
-      }
-
-      chat.appendChild(div);
-      chat.scrollTop = chat.scrollHeight;
-    }
-
-    async function fetchAvailableModels(key) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`ListModels HTTP ${res.status}`);
-      const data = await res.json();
-      const models = (data.models || [])
-        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
-        .map(m => m.name.replace(/^models\//, ""));
-
-      const cleanModels = models.filter(
-        n => !n.includes("image") && !n.includes("tts") && !n.includes("latest") && !n.includes("audio")
-      );
-      const flashFirst = [
-        ...cleanModels.filter(n => n.includes("flash-lite")),
-        ...cleanModels.filter(n => n.includes("flash") && !n.includes("flash-lite")),
-        ...cleanModels.filter(n => !n.includes("flash"))
-      ];
-      return [...new Set(flashFirst)];
-    }
-
-    async function getCandidateModels() {
-      const selected = modelSelect.value;
-      if (selected !== "auto") {
-        return [selected, ...FALLBACK_MODELS.filter(m => m !== selected)];
-      }
-      if (discoveredModels.length > 0) {
-        return [...discoveredModels, ...FALLBACK_MODELS.filter(m => !discoveredModels.includes(m))];
-      }
-      let cachedActive = localStorage.getItem("polifala_gemini_working_model");
-      if (cachedActive && (cachedActive.includes("latest") || cachedActive.includes("2.0") || cachedActive.includes("1.5"))) {
-        localStorage.removeItem("polifala_gemini_working_model");
-        cachedActive = null;
-      }
-      const base = cachedActive
-        ? [cachedActive, ...FALLBACK_MODELS.filter(m => m !== cachedActive)]
-        : FALLBACK_MODELS;
-      return base;
-    }
-
-    async function callGemini(userText) {
-      const targetLang = langNames[speakLangEl.value] || speakLangEl.value;
-      const subLang = langNames[subLangEl.value] || "Português (Brasil)";
-      const level = levelEl.value;
-
-      const strictSubRule = subLangEl.value === "none"
-        ? '"" (vazio obrigatório)'
-        : `texto EXATAMENTE em ${subLang} (mesmo que seja igual ao idioma de diálogo; NUNCA em outro idioma)`;
-
-      const systemPrompt = `Você é um tutor de conversação por voz chamado PoliFala AI.
-- REGRA CRÍTICA DE ÁUDIO: "reply" deve ser 100% no idioma de diálogo (${targetLang}), nível ${level}. Proibido misturar palavras de outro idioma em "reply".
-- REGRA CRÍTICA DE LEGENDA: "subtitle" deve seguir rigorosamente o campo Idioma da Legenda: ${strictSubRule}.
-- Seja natural, direto e conversacional (1 a 2 frases curtas, fáceis de ouvir), fechando com uma pergunta curta.
-- Retorne EXCLUSIVAMENTE JSON válido:
-{
-  "reply": "resposta 100% em ${targetLang}",
-  "subtitle": "${subLangEl.value === "none" ? "" : `legenda em ${subLang}`}",
-  "correction": "correção breve em ${subLangEl.value === "none" ? targetLang : subLang} se houver erro na fala do usuário; caso contrário vazio",
-  "tip": "dica rápida em ${subLangEl.value === "none" ? targetLang : subLang} (opcional)"
-}`;
-
-      const contents = [
-        ...history.slice(-2),
-        { role: "user", parts: [{ text: userText }] }
-      ];
-
-      const candidates = await getCandidateModels();
-      let lastError = null;
-
-      for (const modelName of candidates) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const attempts = (modelName === candidates[0]) ? 2 : 1;
-
-        for (let attempt = 0; attempt < attempts; attempt++) {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 5500);
-          let response;
-          try {
-            response = await fetch(url, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              signal: controller.signal,
-              body: JSON.stringify({
-                systemInstruction: { parts: [{ text: systemPrompt }] },
-                contents,
-                generationConfig: {
-                  responseMimeType: "application/json",
-                  temperature: 0.65,
-                  maxOutputTokens: 200,
-                  thinkingConfig: { thinkingBudget: 0 }
-                }
-              })
-            });
-          } catch (netErr) {
-            clearTimeout(timeoutId);
-            lastError = netErr;
-            break;
-          }
-          clearTimeout(timeoutId);
-
-          if (response.status === 404 || response.status === 503 || response.status === 429) {
-            if (localStorage.getItem("polifala_gemini_working_model") === modelName) {
-              localStorage.removeItem("polifala_gemini_working_model");
-            }
-            lastError = new Error(`HTTP ${response.status} (${modelName})`);
-            if ((response.status === 503 || response.status === 429) && attempt + 1 < attempts) {
-              await new Promise(r => setTimeout(r, 250));
-              continue;
-            }
-            break;
-          }
-
-          if (!response.ok) {
-            lastError = new Error(`HTTP ${response.status} (${modelName})`);
-            break;
-          }
-
-          const data = await response.json();
-          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-          let parsed;
-          try {
-            parsed = JSON.parse(raw);
-          } catch (_) {
-            parsed = { reply: raw.trim(), subtitle: "", correction: "", tip: "" };
-          }
-
-          if (subLangEl.value === "none") {
-            parsed.subtitle = "";
-          } else if (!parsed.subtitle || !String(parsed.subtitle).trim()) {
-            parsed.subtitle = parsed.reply || "";
-          }
-
-          localStorage.setItem("polifala_gemini_working_model", modelName);
-          if (modelSelect.value === "auto") {
-            modelInfoNote.textContent = `Modelo ativo: ${modelName}`;
-          }
-
-          history.push({ role: "user", parts: [{ text: userText }] });
-          history.push({ role: "model", parts: [{ text: parsed.reply || "" }] });
-          return parsed;
-        }
-      }
-
-      throw lastError || new Error("HTTP 503/404 (nenhum modelo compatível disponível)");
-    }
-
-    function fallbackResponse(userText) {
-      const lang = speakLangEl.value;
-      const subLang = subLangEl.value;
-      const replies = {
-        "pt-BR": `Entendi "${userText}". Sobre o que você quer falar agora?`,
-        "es-ES": `Entendí "${userText}". ¿De qué te gustaría hablar ahora?`,
-        "fr-FR": `J'ai compris "${userText}". De quoi veux-tu parler maintenant ?`,
-        "de-DE": `Ich habe "${userText}" verstanden. Worüber möchtest du jetzt sprechen?`,
-        "it-IT": `Ho capito "${userText}". Di cosa vuoi parlare ora?`,
-        "ja-JP": `「${userText}」ですね。次は何について話しますか？`,
-        "en-US": `I heard "${userText}". What would you like to talk about next?`
-      };
-      const reply = replies[lang] || replies["en-US"];
-      const subtitle = subLang === "none" ? "" : (replies[subLang] || reply);
-      const tips = {
-        "pt-BR": "Falha temporária no Gemini; usando resposta local no idioma selecionado.",
-        "es-ES": "Fallo temporal en Gemini; usando respuesta local en el idioma seleccionado.",
-        "fr-FR": "Erreur temporaire de Gemini ; réponse locale dans la langue choisie.",
-        "de-DE": "Vorübergehender Gemini-Fehler; lokale Antwort in der gewählten Sprache.",
-        "it-IT": "Errore temporaneo di Gemini; risposta locale nella lingua scelta.",
-        "ja-JP": "Geminiの一時エラーのため、選択した言語でローカル応答を使用しています。",
-        "en-US": "Temporary Gemini error; using local fallback in the selected language."
-      };
-      return {
-        reply,
-        subtitle,
-        tip: tips[subLang] || tips[lang] || tips["pt-BR"]
-      };
-    }
-
-    function clearConversation(speakGreeting = false) {
-      stopSpeech(false);
-      stopMic();
-      isProcessing = false;
-      history = [];
-      lastTranscript = "";
-      chat.innerHTML = "";
-      textInput.value = "";
-
-      const greeting = speakLangEl.value === "es-ES"
-        ? "¡Hola! Conversación reiniciada. ¿De qué hablamos?"
-        : speakLangEl.value === "pt-BR"
-          ? "Olá! Conversa limpa. Sobre o que vamos falar?"
-          : "Hello! Conversation cleared. What would you like to talk about?";
-
-      const clearSubs = {
-        "pt-BR": "Olá! Conversa limpa. Sobre o que vamos falar?",
-        "en-US": "Hello! Conversation cleared. What would you like to talk about?",
-        "es-ES": "¡Hola! Conversación reiniciada. ¿De qué hablamos?",
-        "fr-FR": "Bonjour ! Conversation effacée. De quoi parlons-nous ?",
-        "de-DE": "Hallo! Gespräch geleert. Worüber sprechen wir?",
-        "it-IT": "Ciao! Conversazione svuotata. Di cosa parliamo?",
-        "ja-JP": "こんにちは！履歴を消去しました。何について話しますか？"
-      };
-      const subtitle = subLangEl.value === "none" ? "" : (clearSubs[subLangEl.value] || greeting);
-
-      addMessage("ai", greeting, subtitle, "", "Histórico limpo. Fale ou digite para recomeçar.");
-      liveText.textContent = "Conversa limpa.";
-      setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
-
-      if (speakGreeting) {
-        speakText(greeting, speakLangEl.value, subtitle);
-      } else if (handsFree) {
-        scheduleMicRestart(350);
+    function syncButtons() {
+      ui.handsFreeBtn.classList.toggle("ok", state.handsFree);
+      ui.spontaneousBtn.classList.toggle("ok", state.spontaneous);
+      ui.pauseBtn.classList.toggle("warn", state.paused);
+      ui.pauseBtn.textContent = state.paused ? "▶️ Retomar" : "⏸️ Pausar";
+      if (state.paused) {
+        ui.badge.textContent = "Pausado";
+        ui.badge.className = "badge warn";
+      } else if (state.apiKey) {
+        ui.badge.textContent = "Gemini ativo";
+        ui.badge.className = "badge ok";
+      } else {
+        ui.badge.textContent = "Modo local";
+        ui.badge.className = "badge warn";
       }
     }
 
-    async function handleUserInput(text) {
-      const clean = text.trim();
-      if (!clean || isProcessing) return;
-
-      clearTimeout(spontaneousTimer);
-      lastActivityAt = Date.now();
-      stopSpeech(false);
-      stopMic();
-      isProcessing = true;
-      textInput.value = "";
-      addMessage("user", clean);
-      liveText.textContent = `Você: "${clean}"`;
-
-      if (!apiKey) {
-        const res = fallbackResponse(clean);
-        addMessage("ai", res.reply, res.subtitle, "", res.tip);
-        isProcessing = false;
-        speakText(res.reply, speakLangEl.value, res.subtitle);
-        return;
-      }
-
-      setStatus("Pensando...", "speaking");
+    function saveSession() {
       try {
-        const res = await callGemini(clean);
-        addMessage("ai", res.reply || "...", res.subtitle || "", res.correction || "", res.tip || "");
-        isProcessing = false;
-        speakText(res.reply, speakLangEl.value, res.subtitle);
-      } catch (err) {
-        isProcessing = false;
-        setStatus("Erro na API", "warn");
-        const isTimeout = err && err.name === "AbortError";
-        const fb = fallbackResponse(clean);
-        addMessage(
-          "ai",
-          fb.reply,
-          fb.subtitle,
-          "",
-          isTimeout ? "Resposta rápida (limite de 9s atingido no Gemini)." : `Fallback local (${err.message}).`
-        );
-        liveText.textContent = isTimeout ? "Tempo esgotado — usando resposta rápida." : `Erro: ${err.message}`;
-        speakText(fb.reply, speakLangEl.value, fb.subtitle);
-      }
-    }
-
-    function setupRecognition() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        liveText.textContent = "Reconhecimento de voz indisponível neste navegador; use o texto.";
-        micBtn.disabled = true;
-        micBtn.style.opacity = "0.4";
-        return;
-      }
-
-      recognition = new SpeechRecognition();
-      recognition.lang = speakLangEl.value;
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
-
-      recognition.onstart = () => {
-        isListening = true;
-        clearTimeout(spontaneousTimer);
-        avatarFrame.classList.remove("speaking");
-        avatarFrame.classList.add("listening");
-        micBtn.classList.add("listening");
-        setStatus("Ouvindo...", "speaking");
-      };
-
-      recognition.onresult = (event) => {
-        let interim = "";
-        let finalText = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) finalText += transcript;
-          else interim += transcript;
-        }
-        if (interim) liveText.textContent = `🎤 ${interim}`;
-        if (finalText.trim()) {
-          const clean = finalText.trim();
-          if (clean.toLowerCase() !== lastTranscript.toLowerCase()) {
-            lastTranscript = clean;
-            setTimeout(() => { lastTranscript = ""; }, 2500);
-            handleUserInput(clean);
-          }
-        }
-      };
-
-      recognition.onerror = (e) => {
-        isListening = false;
-        micBtn.classList.remove("listening");
-        if (e.error !== "no-speech" && e.error !== "aborted") {
-          setStatus("Erro no mic", "warn");
-        }
-      };
-
-      recognition.onend = () => {
-        isListening = false;
-        avatarFrame.classList.remove("listening");
-        micBtn.classList.remove("listening");
-        if (handsFree && !isSpeaking && !isProcessing) {
-          scheduleMicRestart(650);
-        }
-        armSpontaneousTimer();
-      };
-    }
-
-    function startMic() {
-      if (!recognition) setupRecognition();
-      if (conversationPaused || !recognition || isListening || isSpeaking || isProcessing) return;
-      try {
-        recognition.lang = speakLangEl.value;
-        recognition.start();
+        localStorage.setItem(K.session, JSON.stringify({
+          messages: state.messages.slice(-40),
+          history: state.history.slice(-6)
+        }));
       } catch (_) {}
     }
 
-    function stopMic() {
-      clearTimeout(restartTimer);
-      if (recognition && isListening) {
-        try { recognition.stop(); } catch (_) {}
+    function renderMessage(m) {
+      const el = document.createElement("div");
+      el.className = `msg ${m.role}`;
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+      meta.textContent = `${m.role === "user" ? "Você" : "PoliFala"} • ${m.lang || ""}`;
+      el.appendChild(meta);
+
+      const text = document.createElement("div");
+      text.className = "msg-text";
+      text.textContent = m.text;
+      el.appendChild(text);
+
+      if (m.sub && ui.subLang.value !== "none") {
+        const sub = document.createElement("div");
+        sub.className = "msg-sub";
+        sub.textContent = `💬 ${m.sub}`;
+        el.appendChild(sub);
       }
-      isListening = false;
-      micBtn.classList.remove("listening");
+      if (m.note && m.role === "ai") {
+        const note = document.createElement("div");
+        note.className = "msg-note";
+        note.textContent = m.note;
+        el.appendChild(note);
+      }
+      if (m.role === "ai") {
+        const act = document.createElement("div");
+        act.className = "msg-actions";
+        const b = document.createElement("button");
+        b.className = "mini";
+        b.textContent = "🔊 Ouvir";
+        b.onclick = () => speak(m.text, m.sub || "");
+        act.appendChild(b);
+        el.appendChild(act);
+      }
+      ui.stream.appendChild(el);
+      ui.stream.scrollTop = ui.stream.scrollHeight;
     }
 
-    gearBtn.addEventListener("click", () => settingsPanel.classList.toggle("open"));
-
-    saveKeyBtn.addEventListener("click", async () => {
-      apiKey = apiKeyInput.value.trim();
-      preferredModel = modelSelect.value;
-      discoveredModels = [];
-
-      if (apiKey) localStorage.setItem(STORAGE_KEY, apiKey);
-      else localStorage.removeItem(STORAGE_KEY);
-      localStorage.setItem(STORAGE_MODEL, preferredModel);
-
-      if (apiKey && preferredModel === "auto") {
-        try {
-          discoveredModels = await fetchAvailableModels(apiKey);
-          if (discoveredModels.length > 0) {
-            modelInfoNote.textContent = `Modelos detectados: ${discoveredModels.slice(0, 4).join(", ")}`;
-          }
-        } catch (err) {
-          modelInfoNote.textContent = `Aviso ao listar modelos: ${err.message}`;
-        }
-      }
-
-      settingsPanel.classList.remove("open");
-      setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
-    });
-
-    modelSelect.addEventListener("change", () => {
-      preferredModel = modelSelect.value;
-      localStorage.setItem(STORAGE_MODEL, preferredModel);
-    });
-
-    detectModelsBtn.addEventListener("click", async () => {
-      apiKey = apiKeyInput.value.trim();
-      if (!apiKey) {
-        modelInfoNote.textContent = "Cole uma API Key antes de detectar modelos.";
-        return;
-      }
-      localStorage.setItem(STORAGE_KEY, apiKey);
-      modelInfoNote.textContent = "Consultando ListModels...";
-      try {
-        discoveredModels = await fetchAvailableModels(apiKey);
-        if (discoveredModels.length > 0) {
-          modelInfoNote.textContent = `Compatíveis: ${discoveredModels.join(", ")}`;
-          for (const m of discoveredModels) {
-            if (![...modelSelect.options].some(o => o.value === m)) {
-              const opt = document.createElement("option");
-              opt.value = m;
-              opt.textContent = m;
-              modelSelect.appendChild(opt);
-            }
-          }
-        } else {
-          modelInfoNote.textContent = "Nenhum modelo com generateContent retornado para esta chave.";
-        }
-      } catch (err) {
-        modelInfoNote.textContent = `Falha em ListModels: ${err.message}`;
-      }
-    });
-
-    clearChatBtn.addEventListener("click", () => clearConversation(false));
-
-    handsFreeBtn.addEventListener("click", () => {
-      handsFree = !handsFree;
-      handsFreeBtn.classList.toggle("active", handsFree);
-      if (handsFree) {
-        scheduleMicRestart(250);
-      } else {
-        stopMic();
-        liveText.textContent = "Mãos livres pausado. Toque em 🎤 para falar.";
-      }
-    });
-
-    stopAudioBtn.addEventListener("click", () => stopSpeech(true));
-
-    micBtn.addEventListener("click", () => {
-      if (isSpeaking) {
-        stopSpeech(true);
-        return;
-      }
-      if (isListening) {
-        handsFree = false;
-        handsFreeBtn.classList.remove("active");
-        stopMic();
-        setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
-      } else {
-        startMic();
-      }
-    });
-
-    sendBtn.addEventListener("click", () => handleUserInput(textInput.value));
-    textInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") handleUserInput(textInput.value);
-    });
-
-    speakLangEl.addEventListener("change", () => {
-      setupRecognition();
-      clearConversation(true);
-    });
-
-    subLangEl.addEventListener("change", () => {
-      liveText.textContent = "Idioma da legenda atualizado.";
-    });
-
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = () => pickVoiceForLang(speakLangEl.value);
+    function pushMessage(role, text, sub = "", note = "") {
+      const m = { role, text, sub, note, lang: ui.speakLang.value, ts: Date.now() };
+      state.messages.push(m);
+      renderMessage(m);
+      saveSession();
     }
 
+    function pickVoice(lang) {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return voices.find(v => v.lang.toLowerCase() === lang.toLowerCase())
+        || voices.find(v => v.lang.toLowerCase().startsWith(lang.split("-")[0].toLowerCase()))
+        || null;
+    }
 
-    function getSpontaneousPrompt(lang, level) {
-      const turn = spontaneousCount++;
-      const topics = [
-        "viagens e lugares que você adoraria conhecer",
-        "música, filmes ou séries que marcam fases da vida",
-        "comida, receitas rápidas ou o melhor café da manhã",
-        "tecnologia, jogos e como a IA muda o dia a dia",
-        "hábitos noturnos, descanso e produtividade",
-        "um dilema divertido de 'o que você escolheria'",
-        "histórias curiosas de infância ou aprendizados recentes"
-      ];
-      const topic = topics[turn % topics.length];
-      const prompts = {
-        "pt-BR": `Crie um assunto novo e espontâneo sobre ${topic}. Fale como um amigo em conversa de voz (1-2 frases curtas) e termine com uma pergunta direta.`,
-        "es-ES": `Crea un tema nuevo y espontáneo sobre ${topic}. Habla como en una charla de voz natural (1-2 frases cortas) y cierra con una pregunta.`,
-        "en-US": `Start a fresh, spontaneous topic about ${topic}. Sound like a real voice chat partner (1-2 short sentences) and end with one engaging question.`,
-        "fr-FR": `Lance un sujet spontané sur ${topic} comme à l'oral (1-2 phrases courtes) et termine par une question.`,
-        "de-DE": `Starte ein spontanes Thema über ${topic} wie in einem echten Gespräch (1-2 kurze Sätze) und stelle eine Frage.`,
-        "it-IT": `Avvia un argomento spontaneo su ${topic} in stile vocale naturale (1-2 frasi brevi) e chiudi con una domanda.`,
-        "ja-JP": `「${topic}」について自然な会話のように短い話題を出し（1〜2文）、最後に短い質問をしてください。`
+    function stopVoice(restart = false) {
+      state.seq++;
+      state.speaking = false;
+      ui.stopVoiceBtn.style.display = "none";
+      ui.avatarWrap.classList.remove("speaking");
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (restart && !state.paused && state.handsFree && !state.busy) scheduleMic(250);
+    }
+
+    function speak(text, sub = "") {
+      if (state.paused || !text || !("speechSynthesis" in window)) return;
+      stopMic();
+      window.speechSynthesis.cancel();
+      const seq = ++state.seq;
+      const lang = ui.speakLang.value;
+      const u = new SpeechSynthesisUtterance(text);
+      const voice = pickVoice(lang);
+      if (voice) { u.voice = voice; u.lang = voice.lang || lang; } else { u.lang = lang; }
+      u.rate = ui.level.value === "iniciante" ? 0.85 : ui.level.value === "avancado" ? 1.1 : 0.98;
+
+      state.speaking = true;
+      ui.stopVoiceBtn.style.display = "inline-flex";
+      ui.avatarWrap.classList.remove("listening");
+      ui.avatarWrap.classList.add("speaking");
+      ui.stageLine.textContent = `[${lang}] ${text}`;
+      ui.stageSub.textContent = (ui.subLang.value !== "none" && sub) ? `[${ui.subLang.value}] ${sub}` : "Sem legenda";
+
+      const done = () => {
+        if (seq !== state.seq) return;
+        state.speaking = false;
+        ui.stopVoiceBtn.style.display = "none";
+        ui.avatarWrap.classList.remove("speaking");
+        state.lastActivity = Date.now();
+        ui.stageLine.textContent = state.handsFree ? "Aguardando sua voz..." : "Pronto.";
+        scheduleMic(500);
+        armSpontaneous();
       };
-      const base = prompts[lang] || prompts["en-US"];
-      return `[Iniciativa espontânea #${turn + 1}, nível ${level}] ${base}`;
+      u.onend = done;
+      u.onerror = done;
+      window.speechSynthesis.speak(u);
     }
 
-    function fallbackSpontaneous(lang, subLang) {
-      const idx = spontaneousCount++;
+    function localTurn(promptText, isSpont = false) {
+      const lang = ui.speakLang.value, subLang = ui.subLang.value;
       const bank = {
         "pt-BR": [
-          "Mudando de assunto: se você pudesse viajar amanhã sem olhar o preço, para onde iria?",
-          "Papo rápido: qual trilha sonora combina com o seu ritmo hoje?",
-          "Dilema leve: mar ou montanha para desligar a cabeça de verdade?"
+          "E aí, bora puxar um assunto? Se você pudesse morar em qualquer cidade por 1 mês, qual seria?",
+          "Mudando de ideia: qual filme ou música você colocaria agora para mudar o clima?",
+          "Dilema rápido: café forte de manhã ou algo bem leve para começar o dia?"
         ],
         "en-US": [
-          "Changing gears: if you could take a spontaneous trip tomorrow, where would you go?",
-          "Quick topic: what song or album always resets your mood?",
-          "Fun dilemma: cozy cabin in the mountains or a quiet beach at sunset?"
+          "Quick topic switch: if you could spend a month in any city right now, where would you go?",
+          "Let's spark a debate: what song or movie always resets your mood?",
+          "Fast dilemma: strong coffee in the morning or a slow, quiet start?"
         ],
         "es-ES": [
-          "Cambiando de tema: si pudieras viajar mañana sin mirar el precio, ¿a dónde irías?",
-          "Pregunta rápida: ¿qué película verías diez veces sin cansarte?",
-          "Dilema ligero: ¿café por la mañana o algo dulce por la noche?"
+          "Cambiemos de tema: si pudieras pasar un mes en otra ciudad, ¿cuál elegirías?",
+          "Pregunta rápida: ¿qué canción o película pondrías ahora mismo?"
         ],
         "fr-FR": [
-          "On change de sujet : si tu pouvais partir demain, quelle destination choisirais-tu ?",
-          "Question rapide : plutôt ville animée ou village calme pour te reposer ?"
+          "Changeons de sujet : si tu pouvais passer un mois ailleurs, où irais-tu ?",
+          "Question rapide : quel film ou morceau te remet toujours d'aplomb ?"
         ],
         "de-DE": [
-          "Neues Thema: Wenn du morgen spontan verreisen könntest, wohin würde es gehen?",
-          "Kurze Frage: lieber Berge oder Meer zum Abschalten?"
+          "Neues Thema: Wenn du einen Monat in einer anderen Stadt leben könntest, welche?",
+          "Kurze Frage: Welcher Song bringt dich sofort in Stimmung?"
         ],
         "it-IT": [
-          "Cambio argomento: se potessi partire domani, quale città sceglieresti?",
-          "Domanda veloce: film o serie tv per staccare la spina stasera?"
+          "Cambiamo discorso: se potessi passare un mese altrove, dove andresti?",
+          "Domanda veloce: che musica metteresti adesso per cambiare atmosfera?"
         ],
         "ja-JP": [
-          "話題を変えましょう：明日どこへでも旅行できるなら、どこに行きたいですか？",
-          "ちょっとした質問：リラックスしたいときは海と山、どちらを選びますか？"
+          "話題を変えましょう：1か月どこかに住めるなら、どの街を選びますか？",
+          "ちょっとした質問：気分を変えたいとき、どんな曲や映画を選びますか？"
         ]
       };
       const arr = bank[lang] || bank["en-US"];
       const subArr = bank[subLang] || arr;
-      const reply = arr[idx % arr.length];
-      const subtitle = subLang === "none" ? "" : subArr[idx % subArr.length];
-      return {
-        reply,
-        subtitle,
-        tip: "⚡ Novo assunto espontâneo (modo local)"
-      };
+      const idx = state.topicIdx++;
+      const reply = isSpont ? arr[idx % arr.length] : (arr[(idx + 1) % arr.length]);
+      const sub = subLang === "none" ? "" : subArr[idx % subArr.length];
+      return { reply, sub, note: isSpont ? "⚡ Assunto espontâneo (local)" : "Resposta local" };
     }
 
-    function armSpontaneousTimer() {
-      clearTimeout(spontaneousTimer);
-      if (conversationPaused || !spontaneousEnabled || isSpeaking || isProcessing) return;
-      spontaneousTimer = setTimeout(async () => {
-        if (conversationPaused || !spontaneousEnabled || isSpeaking || isProcessing || isListening) {
-          armSpontaneousTimer();
-          return;
-        }
-        const idleFor = Date.now() - lastActivityAt;
-        if (idleFor < spontaneousMs * 0.8) {
-          armSpontaneousTimer();
-          return;
-        }
-        isProcessing = true;
-        moodCaption.textContent = "Agente puxando assunto espontaneamente...";
+    async function callGemini(userText, isSpont = false) {
+      const lang = ui.speakLang.value, subLang = ui.subLang.value;
+      const target = LANG_LABELS[lang] || lang;
+      const subTarget = subLang === "none" ? "VAZIO" : (LANG_LABELS[subLang] || subLang);
+      const sys = `Você é o PoliFala AI, parceiro de conversação por voz.
+- "reply": 100% em ${target}, nível ${ui.level.value}, 1-2 frases curtas e naturais com pergunta final.
+- "sub": ${subLang === "none" ? '""' : `100% em ${subTarget}`}.
+- Responda APENAS JSON: {"reply":"...","sub":"...","note":"..."}`;
+
+      let cached = localStorage.getItem(K.working);
+      if (cached && !MODELS.includes(cached)) { localStorage.removeItem(K.working); cached = null; }
+      const list = ui.modelSelect.value !== "auto"
+        ? [ui.modelSelect.value, ...MODELS.filter(m => m !== ui.modelSelect.value)]
+        : (cached ? [cached, ...MODELS.filter(m => m !== cached)] : MODELS);
+
+      for (const m of list) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 5500);
         try {
-          let res;
-          if (apiKey) {
-            res = await callGemini(getSpontaneousPrompt(speakLangEl.value, levelEl.value));
-          } else {
-            res = fallbackSpontaneous(speakLangEl.value, subLangEl.value);
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: ctrl.signal,
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sys }] },
+              contents: [...state.history.slice(-2), { role: "user", parts: [{ text: userText }] }],
+              generationConfig: { responseMimeType: "application/json", temperature: 0.75, maxOutputTokens: 200, thinkingConfig: { thinkingBudget: 0 } }
+            })
+          });
+          clearTimeout(t);
+          if (r.status === 404 || r.status === 503 || r.status === 429) {
+            if (localStorage.getItem(K.working) === m) localStorage.removeItem(K.working);
+            continue;
           }
-          addMessage("ai", res.reply || "...", res.subtitle || "", "", res.tip || "⚡ Iniciativa espontânea");
-          isProcessing = false;
-          moodCaption.textContent = "Agente em modo dialógico espontâneo.";
-          speakText(res.reply, speakLangEl.value, res.subtitle);
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const data = await r.json();
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+          let parsed;
+          try { parsed = JSON.parse(raw); } catch (_) { parsed = { reply: raw.trim(), sub: "", note: "" }; }
+          if (subLang === "none") parsed.sub = "";
+          else if (!parsed.sub) parsed.sub = parsed.reply;
+          localStorage.setItem(K.working, m);
+          ui.diag.textContent = `Modelo ativo: ${m}`;
+          state.history.push({ role: "user", parts: [{ text: userText }] }, { role: "model", parts: [{ text: parsed.reply || "" }] });
+          return { reply: parsed.reply || "...", sub: parsed.sub || "", note: parsed.note || (isSpont ? "⚡ Iniciativa espontânea" : "") };
         } catch (_) {
-          isProcessing = false;
-          moodCaption.textContent = "Aguardando sua fala para retomar.";
-          armSpontaneousTimer();
+          clearTimeout(t);
         }
-      }, spontaneousMs);
+      }
+      return localTurn(userText, isSpont);
     }
 
-    pauseConvBtn.addEventListener("click", () => {
-      conversationPaused = !conversationPaused;
-      pauseConvBtn.classList.toggle("paused", conversationPaused);
-      if (conversationPaused) {
-        clearTimeout(spontaneousTimer);
-        stopSpeech(false);
-        stopMic();
-        avatarFrame.classList.remove("speaking", "listening");
-        pauseConvBtn.textContent = "▶️ Retomar";
-        setStatus("Pausado", "warn");
-        liveText.textContent = "Conversa pausada. Toque em Retomar para continuar.";
-        moodCaption.textContent = "Áudio, microfone e iniciativa espontânea pausados.";
-      } else {
-        pauseConvBtn.textContent = "⏸️ Pausar";
-        lastActivityAt = Date.now();
-        setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
-        liveText.textContent = handsFree ? "Conversa retomada. Aguardando sua fala..." : "Conversa retomada.";
-        moodCaption.textContent = "Agente em modo dialógico espontâneo.";
-        if (handsFree) scheduleMicRestart(300);
-        armSpontaneousTimer();
+    async function turn(text, isSpont = false) {
+      if (state.paused || state.busy) return;
+      clearTimeout(spontTimer);
+      stopVoice(false);
+      stopMic();
+      state.busy = true;
+      state.lastActivity = Date.now();
+
+      if (!isSpont) {
+        const clean = text.trim();
+        if (!clean) { state.busy = false; return; }
+        ui.input.value = "";
+        pushMessage("user", clean);
+        ui.stageLine.textContent = `Você: "${clean}"`;
       }
-    });
 
-    spontaneousBtn.addEventListener("click", () => {
-      spontaneousEnabled = !spontaneousEnabled;
-      localStorage.setItem(STORAGE_SPONTANEOUS, String(spontaneousEnabled));
-      spontaneousBtn.classList.toggle("active", spontaneousEnabled);
-      if (spontaneousEnabled) {
-        lastActivityAt = Date.now();
-        armSpontaneousTimer();
-        liveText.textContent = "Iniciativa espontânea ativada.";
-      } else {
-        clearTimeout(spontaneousTimer);
-        liveText.textContent = "Iniciativa espontânea pausada.";
-      }
-    });
+      const prompt = isSpont
+        ? `[Assunto espontâneo #${++state.topicIdx}] Crie um tema novo e criativo do cotidiano com uma pergunta curta.`
+        : text.trim();
 
-    spontaneousIntervalEl.addEventListener("change", () => {
-      spontaneousMs = Number(spontaneousIntervalEl.value) || 20000;
-      localStorage.setItem(STORAGE_SPONTANEOUS_MS, String(spontaneousMs));
-      armSpontaneousTimer();
-    });
+      const res = state.apiKey ? await callGemini(prompt, isSpont) : localTurn(prompt, isSpont);
+      pushMessage("ai", res.reply, res.sub, res.note);
+      state.busy = false;
+      speak(res.reply, res.sub);
+    }
 
-    avatarUpload.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = String(reader.result || "");
-        avatarImg.src = dataUrl;
-        try { localStorage.setItem(STORAGE_AVATAR, dataUrl); } catch (_) {}
-        moodCaption.textContent = "Avatar personalizado carregado no aparelho.";
+    function armSpontaneous() {
+      clearTimeout(spontTimer);
+      if (state.paused || !state.spontaneous || state.speaking || state.busy) return;
+      spontTimer = setTimeout(() => {
+        if (state.paused || !state.spontaneous || state.speaking || state.busy || state.listening) {
+          armSpontaneous(); return;
+        }
+        if (Date.now() - state.lastActivity < state.spontaneousMs * 0.8) { armSpontaneous(); return; }
+        turn("", true);
+      }, state.spontaneousMs);
+    }
+
+    function scheduleMic(ms = 550) {
+      clearTimeout(restartTimer);
+      if (state.paused || !state.handsFree || state.speaking || state.busy) return;
+      restartTimer = setTimeout(startMic, ms);
+    }
+
+    function setupMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { ui.micBtn.disabled = true; return; }
+      recognition = new SR();
+      recognition.interimResults = true;
+      recognition.onstart = () => {
+        state.listening = true; clearTimeout(spontTimer);
+        ui.avatarWrap.classList.remove("speaking"); ui.avatarWrap.classList.add("listening");
+        ui.micBtn.classList.add("on"); ui.stageLine.textContent = "Ouvindo...";
       };
-      reader.readAsDataURL(file);
-    });
+      recognition.onresult = e => {
+        let interim = "", final = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const t = e.results[i][0].transcript;
+          if (e.results[i].isFinal) final += t; else interim += t;
+        }
+        if (interim) ui.stageLine.textContent = `🎤 ${interim}`;
+        if (final.trim()) {
+          const c = final.trim();
+          if (c.toLowerCase() !== lastTranscript.toLowerCase()) {
+            lastTranscript = c; setTimeout(() => { lastTranscript = ""; }, 2200);
+            turn(c, false);
+          }
+        }
+      };
+      recognition.onend = () => {
+        state.listening = false; ui.avatarWrap.classList.remove("listening"); ui.micBtn.classList.remove("on");
+        scheduleMic(600); armSpontaneous();
+      };
+    }
 
-    setupRecognition();
-    armSpontaneousTimer();
-    const initialGreeting = "Hello! I'm ready for a voice conversation. What's on your mind?";
-    addMessage("ai", initialGreeting, "Olá! Estou pronto para uma conversa por voz. O que você está pensando?", "", "Mãos livres ligado: responda após eu terminar de falar.");
-    setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
+    function startMic() {
+      if (!recognition) setupMic();
+      if (!recognition || state.paused || state.listening || state.speaking || state.busy) return;
+      try { recognition.lang = ui.speakLang.value; recognition.start(); } catch (_) {}
+    }
+
+    function stopMic() {
+      clearTimeout(restartTimer);
+      if (recognition && state.listening) { try { recognition.stop(); } catch (_) {} }
+      state.listening = false; ui.micBtn.classList.remove("on");
+    }
+
+    // Events
+    ui.settingsBtn.onclick = () => ui.drawer.classList.toggle("open");
+    ui.saveKeyBtn.onclick = () => {
+      state.apiKey = ui.apiKey.value.trim();
+      state.model = ui.modelSelect.value;
+      if (state.apiKey) localStorage.setItem(K.key, state.apiKey); else localStorage.removeItem(K.key);
+      localStorage.setItem(K.model, state.model);
+      syncButtons(); ui.drawer.classList.remove("open");
+    };
+    ui.detectBtn.onclick = async () => {
+      if (!state.apiKey) { ui.diag.textContent = "Informe uma API Key primeiro."; return; }
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.apiKey)}`);
+        const d = await r.json();
+        const names = (d.models || []).map(x => x.name.replace(/^models\//, "")).filter(n => n.includes("flash") && !n.includes("image") && !n.includes("tts"));
+        ui.diag.textContent = names.length ? `Modelos: ${names.slice(0, 5).join(", ")}` : "Nenhum modelo flash retornado.";
+      } catch (e) { ui.diag.textContent = e.message; }
+    };
+    ui.pauseBtn.onclick = () => {
+      state.paused = !state.paused; syncButtons();
+      if (state.paused) {
+        clearTimeout(spontTimer); stopVoice(false); stopMic();
+        ui.stageLine.textContent = "Conversa pausada.";
+      } else {
+        state.lastActivity = Date.now();
+        ui.stageLine.textContent = "Conversa retomada.";
+        scheduleMic(300); armSpontaneous();
+      }
+    };
+    ui.handsFreeBtn.onclick = () => { state.handsFree = !state.handsFree; syncButtons(); if (state.handsFree) scheduleMic(250); else stopMic(); };
+    ui.spontaneousBtn.onclick = () => {
+      state.spontaneous = !state.spontaneous; localStorage.setItem(K.spont, String(state.spontaneous));
+      syncButtons(); if (state.spontaneous) armSpontaneous(); else clearTimeout(spontTimer);
+    };
+    ui.spontaneousInterval.onchange = () => {
+      state.spontaneousMs = Number(ui.spontaneousInterval.value) || 20000;
+      localStorage.setItem(K.spontMs, String(state.spontaneousMs)); armSpontaneous();
+    };
+    ui.avatarFile.onchange = e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => { ui.avatarImg.src = String(rd.result || ""); try { localStorage.setItem(K.avatar, ui.avatarImg.src); } catch (_) {} };
+      rd.readAsDataURL(f);
+    };
+    ui.exportBtn.onclick = () => {
+      const blob = new Blob([JSON.stringify(state.messages, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "polifala-conversa.json"; a.click();
+    };
+    ui.clearBtn.onclick = () => {
+      stopVoice(false); stopMic(); state.history = []; state.messages = []; ui.stream.innerHTML = "";
+      localStorage.removeItem(K.session);
+      pushMessage("ai", "Olá! Conversa limpa. Sobre o que vamos falar?", "Hello! Conversation cleared.", "Histórico limpo");
+    };
+    ui.stopVoiceBtn.onclick = () => stopVoice(true);
+    ui.micBtn.onclick = () => state.speaking ? stopVoice(true) : (state.listening ? (state.handsFree = false, syncButtons(), stopMic()) : startMic());
+    ui.sendBtn.onclick = () => turn(ui.input.value, false);
+    ui.input.onkeydown = e => { if (e.key === "Enter") turn(ui.input.value, false); };
+    ui.topics.onclick = e => {
+      const chip = e.target.closest(".chip"); if (!chip) return;
+      turn(`Crie um assunto espontâneo sobre ${chip.dataset.topic} com uma pergunta curta.`, true);
+    };
+
+    // Init
+    syncButtons(); setupMic();
+    try {
+      const saved = JSON.parse(localStorage.getItem(K.session) || "null");
+      if (saved?.messages?.length) {
+        state.messages = saved.messages; state.history = saved.history || [];
+        saved.messages.forEach(renderMessage);
+      } else {
+        pushMessage("ai", "Ready for a voice chat! What's on your mind?", "Pronto para conversar! O que você está pensando?", "Mãos livres e espontaneidade ativos");
+      }
+    } catch (_) {}
+    armSpontaneous();
   </script>
 </body>
 </html>
