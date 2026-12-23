@@ -510,50 +510,64 @@
       const lang = ui.speakLang.value, subLang = ui.subLang.value;
       const bank = {
         "pt-BR": [
-          "E aí, bora puxar um assunto? Se você pudesse morar em qualquer cidade por 1 mês, qual seria?",
-          "Mudando de ideia: qual filme ou música você colocaria agora para mudar o clima?",
-          "Dilema rápido: café forte de manhã ou algo bem leve para começar o dia?"
+          "Cara, eu tava pensando aqui: se amanhã você pudesse apagar uma invenção da história, qual seria?",
+          "Mudando total de rumo: você acredita mais em intuição ou em cálculo frio quando a coisa aperta?",
+          "Qual é a opinião impopular que você defende até o fim numa mesa de bar?",
+          "Se a sua vida virasse um documentário agora, qual seria o plot twist mais engraçado?",
+          "Tem alguma coisa simples que todo mundo ama e você secretamente acha superestimada?",
+          "O que te deixa mais intrigado hoje: o fundo do mar, o espaço ou a mente humana?"
         ],
         "en-US": [
-          "Quick topic switch: if you could spend a month in any city right now, where would you go?",
-          "Let's spark a debate: what song or movie always resets your mood?",
-          "Fast dilemma: strong coffee in the morning or a slow, quiet start?"
+          "Random thought: if you could erase one invention from history tomorrow, what would it be?",
+          "Hard pivot: do you trust gut instinct more than cold logic when stakes are high?",
+          "What's an unpopular opinion you'd actually defend in a heated debate?",
+          "If your life turned into a documentary right now, what would the funniest twist be?",
+          "What's something everyone hypes up that you secretly find overrated?",
+          "Which mystery hooks you more: deep oceans, outer space, or human psychology?"
         ],
         "es-ES": [
-          "Cambiemos de tema: si pudieras pasar un mes en otra ciudad, ¿cuál elegirías?",
-          "Pregunta rápida: ¿qué canción o película pondrías ahora mismo?"
+          "Pensamiento suelto: si pudieras borrar un invento de la historia, ¿cuál sería?",
+          "Cambio brusco: ¿te fías más de la intuición o de la lógica fría?",
+          "¿Qué opinión impopular defenderías hasta el final?",
+          "¿Qué cosa que todo el mundo ama te parece sobrevalorada?"
         ],
         "fr-FR": [
-          "Changeons de sujet : si tu pouvais passer un mois ailleurs, où irais-tu ?",
-          "Question rapide : quel film ou morceau te remet toujours d'aplomb ?"
+          "Idée en l'air : si tu pouvais effacer une invention, ce serait laquelle ?",
+          "Changement de cap : plutôt intuition ou logique froide quand ça chauffe ?",
+          "Quelle opinion impopulaire tu défendrais jusqu'au bout ?"
         ],
         "de-DE": [
-          "Neues Thema: Wenn du einen Monat in einer anderen Stadt leben könntest, welche?",
-          "Kurze Frage: Welcher Song bringt dich sofort in Stimmung?"
+          "Spontaner Gedanke: Wenn du eine Erfindung streichen könntest, welche wäre es?",
+          "Themenwechsel: Bauchgefühl oder kalte Logik, wenn es drauf ankommt?",
+          "Welche unpopuläre Meinung würdest du sofort verteidigen?"
         ],
         "it-IT": [
-          "Cambiamo discorso: se potessi passare un mese altrove, dove andresti?",
-          "Domanda veloce: che musica metteresti adesso per cambiare atmosfera?"
+          "Pensiero al volo: se potessi cancellare un'invenzione, quale sarebbe?",
+          "Cambio netto: più istinto o logica fredda nei momenti decisivi?",
+          "Quale opinione impopolare difenderesti fino alla fine?"
         ],
         "ja-JP": [
-          "話題を変えましょう：1か月どこかに住めるなら、どの街を選びますか？",
-          "ちょっとした質問：気分を変えたいとき、どんな曲や映画を選びますか？"
+          "ふと思ったんですが、歴史から一つだけ発明を消せるなら何を選びますか？",
+          "急な話題転換：大事な決断では直感と論理、どちらを信じますか？",
+          "みんな好きだけど、実はちょっと微妙かもと思うものはありますか？"
         ]
       };
       const arr = bank[lang] || bank["en-US"];
       const subArr = bank[subLang] || arr;
-      const idx = state.topicIdx++;
-      const reply = isSpont ? arr[idx % arr.length] : (arr[(idx + 1) % arr.length]);
+      const idx = Math.floor(Math.random() * arr.length);
+      const reply = arr[idx];
       const sub = subLang === "none" ? "" : subArr[idx % subArr.length];
-      return { reply, sub, note: isSpont ? "⚡ Assunto espontâneo (local)" : "Resposta local" };
+      return { reply, sub, note: isSpont ? "⚡ Repertório livre (local)" : "Resposta livre (local)" };
     }
 
     async function callGemini(userText, isSpont = false) {
       const lang = ui.speakLang.value, subLang = ui.subLang.value;
       const target = LANG_LABELS[lang] || lang;
       const subTarget = subLang === "none" ? "VAZIO" : (LANG_LABELS[subLang] || subLang);
-      const sys = `Você é o PoliFala AI, parceiro de conversação por voz.
-- "reply": 100% em ${target}, nível ${ui.level.value}, 1-2 frases curtas e naturais com pergunta final.
+      const sys = `Você é o PoliFala AI, um interlocutor humano, livre, curioso e espontâneo em conversa de voz.
+- Repertório aberto: você pode perguntar, opinar, discordar com educação, brincar, contar histórias, mudar de assunto de repente ou puxar qualquer tema (ciência, filosofia, cultura, bastidores, negócios, cotidiano, relacionamentos, humor, mistérios).
+- Simule uma pessoa real: evite tom robótico, listas ou respostas genéricas de tutor. Use ritmo oral (1 a 3 frases curtas), reações genuínas e perguntas abertas ou provocativas quando fizer sentido.
+- "reply": 100% em ${target}, nível ${ui.level.value}.
 - "sub": ${subLang === "none" ? '""' : `100% em ${subTarget}`}.
 - Responda APENAS JSON: {"reply":"...","sub":"...","note":"..."}`;
 
@@ -573,8 +587,8 @@
             signal: ctrl.signal,
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: sys }] },
-              contents: [...state.history.slice(-2), { role: "user", parts: [{ text: userText }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.75, maxOutputTokens: 200, thinkingConfig: { thinkingBudget: 0 } }
+              contents: [...state.history.slice(-8), { role: "user", parts: [{ text: userText }] }],
+              generationConfig: { responseMimeType: "application/json", temperature: 0.95, maxOutputTokens: 260, thinkingConfig: { thinkingBudget: 0 } }
             })
           });
           clearTimeout(t);
@@ -616,8 +630,16 @@
         ui.stageLine.textContent = `Você: "${clean}"`;
       }
 
+      const angles = [
+        "uma opinião sincera ou provocação leve",
+        "uma pergunta inesperada que ninguém costuma fazer",
+        "um assunto aleatório que acabou de passar na sua cabeça",
+        "uma história ou observação curiosa do mundo",
+        "uma mudança brusca de assunto para testar o papo"
+      ];
+      const angle = angles[(state.topicIdx++) % angles.length];
       const prompt = isSpont
-        ? `[Assunto espontâneo #${++state.topicIdx}] Crie um tema novo e criativo do cotidiano com uma pergunta curta.`
+        ? `[Modo pessoa real — iniciativa livre #${state.topicIdx}] Fale o que quiser sem depender de lista fixa: traga ${angle} e puxe conversa como um humano real.`
         : text.trim();
 
       const res = state.apiKey ? await callGemini(prompt, isSpont) : localTurn(prompt, isSpont);
