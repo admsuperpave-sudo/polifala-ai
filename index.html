@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>PoliFala AI — Agente de Voz Contínuo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--surface);
+      padding: 12px 14px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand h1 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--accent);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-badge.warn {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warn);
+    }
+
+    .status-badge.speaking {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--primary);
+    }
+
+    .pill-btn, .gear-btn {
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      color: var(--text);
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 9px;
+      gap: 4px;
+    }
+
+    .pill-btn.active {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--accent);
+      color: #86efac;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .controls-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .level-wrap {
+        grid-column: span 2;
+      }
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    select, input[type="password"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--surface-2);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: 0.85rem;
+      outline: none;
+      width: 100%;
+    }
+
+    .settings-panel {
+      display: none;
+      background: #0b1220;
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 10px;
+      gap: 8px;
+      flex-direction: column;
+    }
+
+    .settings-panel.open {
+      display: flex;
+    }
+
+    .settings-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .save-key-btn {
+      background: var(--primary);
+      color: var(--bg);
+      border: none;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .settings-note {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .live-stage {
+      background: #091120;
+      border-bottom: 1px solid var(--surface-2);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 46px;
+      flex-shrink: 0;
+    }
+
+    .live-text {
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stop-audio-btn {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+
+    .stop-audio-btn.visible {
+      display: inline-block;
+    }
+
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .msg {
+      max-width: 88%;
+      padding: 11px 14px;
+      border-radius: var(--radius);
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--primary-dark);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-main {
+      font-size: 0.96rem;
+      font-weight: 500;
+    }
+
+    .msg-subtitle {
+      font-size: 0.82rem;
+      color: #bae6fd;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 5px;
+    }
+
+    .msg-correction {
+      font-size: 0.79rem;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+
+    .msg-tip {
+      font-size: 0.78rem;
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.1);
+      padding: 5px 8px;
+      border-radius: 6px;
+    }
+
+    .msg-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: var(--muted);
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    footer {
+      background: var(--surface);
+      padding: 10px 12px;
+      border-top: 1px solid var(--surface-2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    #textInput {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 999px;
+      padding: 11px 16px;
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    #micBtn {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    #micBtn.listening {
+      background: var(--danger);
+      color: #fff;
+      animation: pulse 1.1s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    #sendBtn {
+      background: var(--primary);
+      color: var(--bg);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>🎙️ PoliFala AI</h1>
+      <div class="header-right">
+        <button class="pill-btn active" id="handsFreeBtn" title="Alternar conversa contínua">🔁 Mãos livres</button>
+        <span class="status-badge" id="statusBadge">Pronto</span>
+        <button class="gear-btn" id="gearBtn" title="Configurar chave da API">⚙️</button>
+      </div>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+      <label for="apiKeyInput">Chave da API do Gemini</label>
+      <div class="settings-row">
+        <input type="password" id="apiKeyInput" placeholder="Cole sua API Key aqui..." />
+        <button class="save-key-btn" id="saveKeyBtn">Salvar</button>
+      </div>
+      <div class="settings-note">
+        Salva localmente neste aparelho. Sem chave, o app usa respostas locais de demonstração.
+      </div>
+    </div>
+
+    <div class="controls-grid">
+      <div class="control-group">
+        <label for="speakLang">Idioma do Diálogo</label>
+        <select id="speakLang">
+          <option value="en-US">Inglês (EUA)</option>
+          <option value="es-ES">Espanhol</option>
+          <option value="fr-FR">Francês</option>
+          <option value="de-DE">Alemão</option>
+          <option value="it-IT">Italiano</option>
+          <option value="ja-JP">Japonês</option>
+          <option value="pt-BR">Português (BR)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="subLang">Idioma da Legenda</label>
+        <select id="subLang">
+          <option value="pt-BR" selected>Português (BR)</option>
+          <option value="en-US">Inglês (EUA)</option>
+          <option value="es-ES">Espanhol</option>
+          <option value="fr-FR">Francês</option>
+          <option value="de-DE">Alemão</option>
+          <option value="it-IT">Italiano</option>
+          <option value="none">Sem legenda</option>
+        </select>
+      </div>
+
+      <div class="control-group level-wrap">
+        <label for="levelSelect">Nível</label>
+        <select id="levelSelect">
+          <option value="iniciante">Iniciante</option>
+          <option value="intermediario" selected>Intermediário</option>
+          <option value="avancado">Avançado</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <div class="live-stage">
+    <div class="live-text" id="liveText">Pronto para iniciar a conversa por voz.</div>
+    <button class="stop-audio-btn" id="stopAudioBtn">⏹ Parar voz</button>
+  </div>
+
+  <main id="chat"></main>
+
+  <footer>
+    <button class="icon-btn" id="micBtn" title="Falar / Pausar">🎤</button>
+    <input type="text" id="textInput" placeholder="Ou digite sua mensagem..." autocomplete="off" />
+    <button class="icon-btn" id="sendBtn" title="Enviar">➤</button>
+  </footer>
+
+  <script>
+    const chat = document.getElementById("chat");
+    const speakLangEl = document.getElementById("speakLang");
+    const subLangEl = document.getElementById("subLang");
+    const levelEl = document.getElementById("levelSelect");
+    const textInput = document.getElementById("textInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const micBtn = document.getElementById("micBtn");
+    const statusBadge = document.getElementById("statusBadge");
+    const liveText = document.getElementById("liveText");
+    const stopAudioBtn = document.getElementById("stopAudioBtn");
+    const handsFreeBtn = document.getElementById("handsFreeBtn");
+    const gearBtn = document.getElementById("gearBtn");
+    const settingsPanel = document.getElementById("settingsPanel");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+
+    const STORAGE_KEY = "polifala_gemini_api_key";
+    let apiKey = localStorage.getItem(STORAGE_KEY) || "";
+    apiKeyInput.value = apiKey;
+
+    let recognition = null;
+    let isListening = false;
+    let handsFree = true;
+    let isSpeaking = false;
+    let isProcessing = false;
+    let speechSeq = 0;
+    let lastTranscript = "";
+    let history = [];
+    let restartTimer = null;
+
+    const langNames = {
+      "en-US": "Inglês (EUA)",
+      "es-ES": "Espanhol",
+      "fr-FR": "Francês",
+      "de-DE": "Alemão",
+      "it-IT": "Italiano",
+      "ja-JP": "Japonês",
+      "pt-BR": "Português (Brasil)",
+      "none": "nenhum"
+    };
+
+    function setStatus(text, mode = "ok") {
+      statusBadge.textContent = text;
+      statusBadge.classList.remove("warn", "speaking");
+      if (mode === "warn") statusBadge.classList.add("warn");
+      if (mode === "speaking") statusBadge.classList.add("speaking");
+    }
+
+    function pickVoiceForLang(lang) {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const exact = voices.find(v => v.lang.toLowerCase() === lang.toLowerCase());
+      if (exact) return exact;
+      const prefix = lang.split("-")[0].toLowerCase();
+      return voices.find(v => v.lang.toLowerCase().startsWith(prefix)) || null;
+    }
+
+    function stopSpeech(shouldRestartMic = false) {
+      speechSeq++;
+      isSpeaking = false;
+      stopAudioBtn.classList.remove("visible");
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (shouldRestartMic && handsFree && !isProcessing) {
+        scheduleMicRestart(250);
+      }
+    }
+
+    function scheduleMicRestart(delayMs = 550) {
+      clearTimeout(restartTimer);
+      if (!handsFree || isSpeaking || isProcessing) return;
+      restartTimer = setTimeout(() => {
+        startMic();
+      }, delayMs);
+    }
+
+    function speakText(text, lang, subtitle = "") {
+      if (!("speechSynthesis" in window) || !text) {
+        scheduleMicRestart(400);
+        return;
+      }
+
+      stopMic();
+      window.speechSynthesis.cancel();
+
+      const currentSeq = ++speechSeq;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      const voice = pickVoiceForLang(lang);
+      if (voice) utter.voice = voice;
+      utter.rate = levelEl.value === "iniciante" ? 0.85 : levelEl.value === "avancado" ? 1.08 : 0.96;
+
+      isSpeaking = true;
+      stopAudioBtn.classList.add("visible");
+      setStatus("Falando...", "speaking");
+      liveText.textContent = subtitle ? `🔊 ${text} — (${subtitle})` : `🔊 ${text}`;
+
+      const finishTurn = () => {
+        if (currentSeq !== speechSeq) return;
+        isSpeaking = false;
+        stopAudioBtn.classList.remove("visible");
+        setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
+        liveText.textContent = handsFree ? "Aguardando sua fala..." : "Toque no microfone para responder.";
+        scheduleMicRestart(550);
+      };
+
+      utter.onend = finishTurn;
+      utter.onerror = finishTurn;
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function addMessage(sender, text, subtitle = "", correction = "", tip = "") {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+
+      const main = document.createElement("div");
+      main.className = "msg-main";
+      main.textContent = text;
+      div.appendChild(main);
+
+      if (subtitle && subLangEl.value !== "none" && subLangEl.value !== speakLangEl.value) {
+        const subDiv = document.createElement("div");
+        subDiv.className = "msg-subtitle";
+        subDiv.textContent = `💬 ${subtitle}`;
+        div.appendChild(subDiv);
+      }
+
+      if (correction && sender === "ai") {
+        const corrDiv = document.createElement("div");
+        corrDiv.className = "msg-correction";
+        corrDiv.textContent = `✍️ Correção: ${correction}`;
+        div.appendChild(corrDiv);
+      }
+
+      if (tip && sender === "ai") {
+        const tipDiv = document.createElement("div");
+        tipDiv.className = "msg-tip";
+        tipDiv.textContent = `✨ ${tip}`;
+        div.appendChild(tipDiv);
+      }
+
+      if (sender === "ai") {
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+        const replay = document.createElement("button");
+        replay.className = "mini-btn";
+        replay.textContent = "🔊 Ouvir novamente";
+        replay.onclick = () => speakText(text, speakLangEl.value, subtitle);
+        actions.appendChild(replay);
+        div.appendChild(actions);
+      }
+
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function callGemini(userText) {
+      const targetLang = langNames[speakLangEl.value] || speakLangEl.value;
+      const subLang = langNames[subLangEl.value] || "Português (Brasil)";
+      const level = levelEl.value;
+
+      const systemPrompt = `Você é um tutor de conversação por voz chamado PoliFala AI.
+- Responda SEMPRE no idioma de diálogo: ${targetLang}, nível ${level}.
+- Seja natural, direto e conversacional (1 a 2 frases curtas, fáceis de ouvir), fechando com uma pergunta curta.
+- Retorne EXCLUSIVAMENTE JSON válido:
+{
+  "reply": "resposta em ${targetLang}",
+  "subtitle": "tradução em ${subLang} (vazio se ${subLangEl.value} for none ou igual ao idioma de diálogo)",
+  "correction": "correção breve em ${subLang} se houver erro na fala do usuário; caso contrário vazio",
+  "tip": "dica rápida de pronúncia ou expressão em ${subLang} (opcional)"
+}`;
+
+      const contents = [
+        ...history.slice(-8),
+        { role: "user", parts: [{ text: userText }] }
+      ];
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
+        })
+      });
+
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const data = await response.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      const parsed = JSON.parse(raw);
+
+      history.push({ role: "user", parts: [{ text: userText }] });
+      history.push({ role: "model", parts: [{ text: parsed.reply || "" }] });
+      return parsed;
+    }
+
+    function fallbackResponse(userText) {
+      const lang = speakLangEl.value;
+      if (lang === "es-ES") {
+        return {
+          reply: `Entendí "${userText}". ¿Qué te gustaría hacer después?`,
+          subtitle: `Entendi "${userText}". O que você gostaria de fazer depois?`,
+          tip: "Adicione sua API Key em ⚙️ para conversação livre com o Gemini."
+        };
+      }
+      return {
+        reply: `I heard "${userText}". What would you like to talk about next?`,
+        subtitle: `Ouvi "${userText}". Sobre o que você gostaria de falar agora?`,
+        tip: "Adicione sua API Key em ⚙️ para conversação livre com o Gemini."
+      };
+    }
+
+    async function handleUserInput(text) {
+      const clean = text.trim();
+      if (!clean || isProcessing) return;
+
+      stopSpeech(false);
+      stopMic();
+      isProcessing = true;
+      textInput.value = "";
+      addMessage("user", clean);
+      liveText.textContent = `Você: "${clean}"`;
+
+      if (!apiKey) {
+        const res = fallbackResponse(clean);
+        addMessage("ai", res.reply, res.subtitle, "", res.tip);
+        isProcessing = false;
+        speakText(res.reply, speakLangEl.value, res.subtitle);
+        return;
+      }
+
+      setStatus("Pensando...", "speaking");
+      try {
+        const res = await callGemini(clean);
+        addMessage("ai", res.reply || "...", res.subtitle || "", res.correction || "", res.tip || "");
+        isProcessing = false;
+        speakText(res.reply, speakLangEl.value, res.subtitle);
+      } catch (err) {
+        isProcessing = false;
+        setStatus("Erro na API", "warn");
+        addMessage("ai", "Falha ao consultar o Gemini.", "Verifique a chave em ⚙️ ou a conexão.", "", err.message);
+        scheduleMicRestart(1200);
+      }
+    }
+
+    function setupRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        liveText.textContent = "Reconhecimento de voz indisponível neste navegador; use o texto.";
+        micBtn.disabled = true;
+        micBtn.style.opacity = "0.4";
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = speakLangEl.value;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.classList.add("listening");
+        setStatus("Ouvindo...", "speaking");
+      };
+
+      recognition.onresult = (event) => {
+        let interim = "";
+        let finalText = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalText += transcript;
+          else interim += transcript;
+        }
+        if (interim) liveText.textContent = `🎤 ${interim}`;
+        if (finalText.trim()) {
+          const clean = finalText.trim();
+          if (clean.toLowerCase() !== lastTranscript.toLowerCase()) {
+            lastTranscript = clean;
+            setTimeout(() => { lastTranscript = ""; }, 2500);
+            handleUserInput(clean);
+          }
+        }
+      };
+
+      recognition.onerror = (e) => {
+        isListening = false;
+        micBtn.classList.remove("listening");
+        if (e.error !== "no-speech" && e.error !== "aborted") {
+          setStatus("Erro no mic", "warn");
+        }
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        micBtn.classList.remove("listening");
+        if (handsFree && !isSpeaking && !isProcessing) {
+          scheduleMicRestart(500);
+        }
+      };
+    }
+
+    function startMic() {
+      if (!recognition) setupRecognition();
+      if (!recognition || isListening || isSpeaking || isProcessing) return;
+      try {
+        recognition.lang = speakLangEl.value;
+        recognition.start();
+      } catch (_) {}
+    }
+
+    function stopMic() {
+      clearTimeout(restartTimer);
+      if (recognition && isListening) {
+        try { recognition.stop(); } catch (_) {}
+      }
+      isListening = false;
+      micBtn.classList.remove("listening");
+    }
+
+    gearBtn.addEventListener("click", () => settingsPanel.classList.toggle("open"));
+
+    saveKeyBtn.addEventListener("click", () => {
+      apiKey = apiKeyInput.value.trim();
+      if (apiKey) localStorage.setItem(STORAGE_KEY, apiKey);
+      else localStorage.removeItem(STORAGE_KEY);
+      settingsPanel.classList.remove("open");
+      setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
+    });
+
+    handsFreeBtn.addEventListener("click", () => {
+      handsFree = !handsFree;
+      handsFreeBtn.classList.toggle("active", handsFree);
+      if (handsFree) {
+        scheduleMicRestart(250);
+      } else {
+        stopMic();
+        liveText.textContent = "Mãos livres pausado. Toque em 🎤 para falar.";
+      }
+    });
+
+    stopAudioBtn.addEventListener("click", () => stopSpeech(true));
+
+    micBtn.addEventListener("click", () => {
+      if (isSpeaking) {
+        stopSpeech(true);
+        return;
+      }
+      if (isListening) {
+        handsFree = false;
+        handsFreeBtn.classList.remove("active");
+        stopMic();
+        setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
+      } else {
+        startMic();
+      }
+    });
+
+    sendBtn.addEventListener("click", () => handleUserInput(textInput.value));
+    textInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleUserInput(textInput.value);
+    });
+
+    speakLangEl.addEventListener("change", () => {
+      stopSpeech(false);
+      stopMic();
+      history = [];
+      chat.innerHTML = "";
+      setupRecognition();
+      const greeting = speakLangEl.value === "es-ES"
+        ? "¡Hola! Empecemos a conversar."
+        : "Hello! Let's start talking.";
+      addMessage("ai", greeting, "", "", "Fale quando o microfone ativar.");
+      speakText(greeting, speakLangEl.value);
+    });
+
+    subLangEl.addEventListener("change", () => {
+      liveText.textContent = "Idioma da legenda atualizado.";
+    });
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => pickVoiceForLang(speakLangEl.value);
+    }
+
+    setupRecognition();
+    const initialGreeting = "Hello! I'm ready for a voice conversation. What's on your mind?";
+    addMessage("ai", initialGreeting, "Olá! Estou pronto para uma conversa por voz. O que você está pensando?", "", "Mãos livres ligado: responda após eu terminar de falar.");
+    setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
+  </script>
+</body>
+</html>
