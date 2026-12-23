@@ -599,10 +599,10 @@
     const STORAGE_SPONTANEOUS = "polifala_spontaneous_enabled";
     const STORAGE_SPONTANEOUS_MS = "polifala_spontaneous_ms";
     const FALLBACK_MODELS = [
-      "gemini-2.5-flash",
       "gemini-2.5-flash-lite",
-      "gemini-2.0-flash",
       "gemini-2.0-flash-lite",
+      "gemini-2.5-flash",
+      "gemini-2.0-flash",
       "gemini-1.5-flash"
     ];
 
@@ -790,16 +790,11 @@
       if (discoveredModels.length > 0) {
         return [...discoveredModels, ...FALLBACK_MODELS.filter(m => !discoveredModels.includes(m))];
       }
-      if (apiKey) {
-        try {
-          discoveredModels = await fetchAvailableModels(apiKey);
-          if (discoveredModels.length > 0) {
-            modelInfoNote.textContent = `Modelos detectados: ${discoveredModels.slice(0, 4).join(", ")}`;
-            return [...discoveredModels, ...FALLBACK_MODELS.filter(m => !discoveredModels.includes(m))];
-          }
-        } catch (_) {}
-      }
-      return FALLBACK_MODELS;
+      const cachedActive = localStorage.getItem("polifala_gemini_working_model");
+      const base = cachedActive
+        ? [cachedActive, ...FALLBACK_MODELS.filter(m => m !== cachedActive)]
+        : FALLBACK_MODELS;
+      return base;
     }
 
     async function callGemini(userText) {
@@ -819,7 +814,7 @@
 }`;
 
       const contents = [
-        ...history.slice(-8),
+        ...history.slice(-4),
         { role: "user", parts: [{ text: userText }] }
       ];
 
@@ -828,15 +823,28 @@
 
       for (const modelName of candidates) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents,
-            generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
-          })
-        });
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 9000);
+        let response;
+        try {
+          response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0.7,
+                maxOutputTokens: 260,
+                thinkingConfig: { thinkingBudget: 0 }
+              }
+            })
+          });
+        } finally {
+          clearTimeout(timeoutId);
+        }
 
         if (response.status === 404) {
           lastError = new Error(`HTTP 404 (${modelName})`);
@@ -851,6 +859,7 @@
         const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
         const parsed = JSON.parse(raw);
 
+        localStorage.setItem("polifala_gemini_working_model", modelName);
         if (modelSelect.value === "auto") {
           modelInfoNote.textContent = `Modelo ativo: ${modelName}`;
         }
@@ -939,14 +948,17 @@
       } catch (err) {
         isProcessing = false;
         setStatus("Erro na API", "warn");
+        const isTimeout = err && err.name === "AbortError";
+        const fb = fallbackResponse(clean);
         addMessage(
           "ai",
-          "Falha ao consultar o Gemini.",
-          "Clique em Detectar modelos em ⚙️ ou confira se a chave tem acesso à API.",
+          fb.reply,
+          fb.subtitle,
           "",
-          err.message
+          isTimeout ? "Resposta rápida (limite de 9s atingido no Gemini)." : `Fallback local (${err.message}).`
         );
-        liveText.textContent = `Erro: ${err.message}`;
+        liveText.textContent = isTimeout ? "Tempo esgotado — usando resposta rápida." : `Erro: ${err.message}`;
+        speakText(fb.reply, speakLangEl.value, fb.subtitle);
       }
     }
 
