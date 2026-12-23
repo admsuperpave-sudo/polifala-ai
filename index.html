@@ -688,11 +688,16 @@
       stopMic();
       window.speechSynthesis.cancel();
 
+      const targetAudioLang = speakLangEl.value || lang;
+      const activeSub = (subLangEl.value === "none") ? "" : (subtitle || "");
       const currentSeq = ++speechSeq;
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = lang;
-      const voice = pickVoiceForLang(lang);
-      if (voice) utter.voice = voice;
+      utter.lang = targetAudioLang;
+      const voice = pickVoiceForLang(targetAudioLang);
+      if (voice) {
+        utter.voice = voice;
+        utter.lang = voice.lang || targetAudioLang;
+      }
       utter.rate = levelEl.value === "iniciante" ? 0.85 : levelEl.value === "avancado" ? 1.08 : 0.96;
 
       isSpeaking = true;
@@ -700,7 +705,7 @@
       avatarFrame.classList.add("speaking");
       stopAudioBtn.classList.add("visible");
       setStatus("Falando...", "speaking");
-      liveText.textContent = subtitle ? `🔊 ${text} — (${subtitle})` : `🔊 ${text}`;
+      liveText.textContent = activeSub ? `🔊 [${targetAudioLang}] ${text} — 💬 [${subLangEl.value}] ${activeSub}` : `🔊 [${targetAudioLang}] ${text}`;
 
       const finishTurn = () => {
         if (currentSeq !== speechSeq) return;
@@ -729,7 +734,7 @@
       main.textContent = text;
       div.appendChild(main);
 
-      if (subtitle && subLangEl.value !== "none" && subLangEl.value !== speakLangEl.value) {
+      if (subtitle && subLangEl.value !== "none") {
         const subDiv = document.createElement("div");
         subDiv.className = "msg-subtitle";
         subDiv.textContent = `💬 ${subtitle}`;
@@ -809,15 +814,20 @@
       const subLang = langNames[subLangEl.value] || "Português (Brasil)";
       const level = levelEl.value;
 
+      const strictSubRule = subLangEl.value === "none"
+        ? '"" (vazio obrigatório)'
+        : `texto EXATAMENTE em ${subLang} (mesmo que seja igual ao idioma de diálogo; NUNCA em outro idioma)`;
+
       const systemPrompt = `Você é um tutor de conversação por voz chamado PoliFala AI.
-- Responda SEMPRE no idioma de diálogo: ${targetLang}, nível ${level}.
+- REGRA CRÍTICA DE ÁUDIO: "reply" deve ser 100% no idioma de diálogo (${targetLang}), nível ${level}. Proibido misturar palavras de outro idioma em "reply".
+- REGRA CRÍTICA DE LEGENDA: "subtitle" deve seguir rigorosamente o campo Idioma da Legenda: ${strictSubRule}.
 - Seja natural, direto e conversacional (1 a 2 frases curtas, fáceis de ouvir), fechando com uma pergunta curta.
 - Retorne EXCLUSIVAMENTE JSON válido:
 {
-  "reply": "resposta em ${targetLang}",
-  "subtitle": "tradução em ${subLang} (vazio se ${subLangEl.value} for none ou igual ao idioma de diálogo)",
-  "correction": "correção breve em ${subLang} se houver erro na fala do usuário; caso contrário vazio",
-  "tip": "dica rápida de pronúncia ou expressão em ${subLang} (opcional)"
+  "reply": "resposta 100% em ${targetLang}",
+  "subtitle": "${subLangEl.value === "none" ? "" : `legenda em ${subLang}`}",
+  "correction": "correção breve em ${subLangEl.value === "none" ? targetLang : subLang} se houver erro na fala do usuário; caso contrário vazio",
+  "tip": "dica rápida em ${subLangEl.value === "none" ? targetLang : subLang} (opcional)"
 }`;
 
       const contents = [
@@ -885,6 +895,12 @@
             parsed = { reply: raw.trim(), subtitle: "", correction: "", tip: "" };
           }
 
+          if (subLangEl.value === "none") {
+            parsed.subtitle = "";
+          } else if (!parsed.subtitle || !String(parsed.subtitle).trim()) {
+            parsed.subtitle = parsed.reply || "";
+          }
+
           localStorage.setItem("polifala_gemini_working_model", modelName);
           if (modelSelect.value === "auto") {
             modelInfoNote.textContent = `Modelo ativo: ${modelName}`;
@@ -901,16 +917,21 @@
 
     function fallbackResponse(userText) {
       const lang = speakLangEl.value;
-      if (lang === "es-ES") {
-        return {
-          reply: `Entendí "${userText}". ¿Qué te gustaría hacer después?`,
-          subtitle: `Entendi "${userText}". O que você gostaria de fazer depois?`,
-          tip: "Adicione sua API Key em ⚙️ para conversação livre com o Gemini."
-        };
-      }
+      const subLang = subLangEl.value;
+      const replies = {
+        "pt-BR": `Entendi "${userText}". Sobre o que você quer falar agora?`,
+        "es-ES": `Entendí "${userText}". ¿De qué te gustaría hablar ahora?`,
+        "fr-FR": `J'ai compris "${userText}". De quoi veux-tu parler maintenant ?`,
+        "de-DE": `Ich habe "${userText}" verstanden. Worüber möchtest du jetzt sprechen?`,
+        "it-IT": `Ho capito "${userText}". Di cosa vuoi parlare ora?`,
+        "ja-JP": `「${userText}」ですね。次は何について話しますか？`,
+        "en-US": `I heard "${userText}". What would you like to talk about next?`
+      };
+      const reply = replies[lang] || replies["en-US"];
+      const subtitle = subLang === "none" ? "" : (replies[subLang] || reply);
       return {
-        reply: `I heard "${userText}". What would you like to talk about next?`,
-        subtitle: `Ouvi "${userText}". Sobre o que você gostaria de falar agora?`,
+        reply,
+        subtitle,
         tip: "Adicione sua API Key em ⚙️ para conversação livre com o Gemini."
       };
     }
@@ -1213,9 +1234,14 @@
         }
       };
       const chosen = lines[lang] || lines["en-US"];
+      const subMap = {
+        "en-US": "Quick thought: coffee or tea to keep your focus today?",
+        "es-ES": "Pregunta rápida: ¿café o té para mantener el foco hoy?",
+        "pt-BR": "Rápida: café ou chá para manter o foco hoje?"
+      };
       return {
         reply: chosen.reply,
-        subtitle: subLang === "none" || subLang === lang ? "" : chosen.subtitle,
+        subtitle: subLang === "none" ? "" : (subMap[subLang] || chosen.subtitle || chosen.reply),
         tip: "Ative sua API Key em ⚙️ para falas espontâneas variadas com o Gemini."
       };
     }
