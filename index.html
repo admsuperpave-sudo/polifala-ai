@@ -600,10 +600,9 @@
     const STORAGE_SPONTANEOUS_MS = "polifala_spontaneous_ms";
     const FALLBACK_MODELS = [
       "gemini-2.5-flash-lite",
-      "gemini-2.0-flash-lite",
       "gemini-2.5-flash",
-      "gemini-2.0-flash",
-      "gemini-1.5-flash"
+      "gemini-2.0-flash-lite",
+      "gemini-2.0-flash"
     ];
 
     let apiKey = (localStorage.getItem(STORAGE_KEY) || "").trim();
@@ -775,9 +774,13 @@
         .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
         .map(m => m.name.replace(/^models\//, ""));
 
+      const cleanModels = models.filter(
+        n => !n.includes("image") && !n.includes("tts") && !n.includes("latest") && !n.includes("audio")
+      );
       const flashFirst = [
-        ...models.filter(n => n.includes("flash") && !n.includes("image") && !n.includes("tts")),
-        ...models.filter(n => !n.includes("flash") && !n.includes("image") && !n.includes("tts"))
+        ...cleanModels.filter(n => n.includes("flash-lite")),
+        ...cleanModels.filter(n => n.includes("flash") && !n.includes("flash-lite")),
+        ...cleanModels.filter(n => !n.includes("flash"))
       ];
       return [...new Set(flashFirst)];
     }
@@ -790,7 +793,11 @@
       if (discoveredModels.length > 0) {
         return [...discoveredModels, ...FALLBACK_MODELS.filter(m => !discoveredModels.includes(m))];
       }
-      const cachedActive = localStorage.getItem("polifala_gemini_working_model");
+      let cachedActive = localStorage.getItem("polifala_gemini_working_model");
+      if (cachedActive === "gemini-flash-latest") {
+        localStorage.removeItem("polifala_gemini_working_model");
+        cachedActive = null;
+      }
       const base = cachedActive
         ? [cachedActive, ...FALLBACK_MODELS.filter(m => m !== cachedActive)]
         : FALLBACK_MODELS;
@@ -814,7 +821,7 @@
 }`;
 
       const contents = [
-        ...history.slice(-4),
+        ...history.slice(-2),
         { role: "user", parts: [{ text: userText }] }
       ];
 
@@ -823,53 +830,73 @@
 
       for (const modelName of candidates) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 9000);
-        let response;
-        try {
-          response = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: controller.signal,
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents,
-              generationConfig: {
-                responseMimeType: "application/json",
-                temperature: 0.7,
-                maxOutputTokens: 260,
-                thinkingConfig: { thinkingBudget: 0 }
-              }
-            })
-          });
-        } finally {
+        const attempts = (modelName === candidates[0]) ? 2 : 1;
+
+        for (let attempt = 0; attempt < attempts; attempt++) {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 5500);
+          let response;
+          try {
+            response = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: controller.signal,
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents,
+                generationConfig: {
+                  responseMimeType: "application/json",
+                  temperature: 0.65,
+                  maxOutputTokens: 200,
+                  thinkingConfig: { thinkingBudget: 0 }
+                }
+              })
+            });
+          } catch (netErr) {
+            clearTimeout(timeoutId);
+            lastError = netErr;
+            break;
+          }
           clearTimeout(timeoutId);
+
+          if (response.status === 404 || response.status === 503 || response.status === 429) {
+            if (localStorage.getItem("polifala_gemini_working_model") === modelName) {
+              localStorage.removeItem("polifala_gemini_working_model");
+            }
+            lastError = new Error(`HTTP ${response.status} (${modelName})`);
+            if ((response.status === 503 || response.status === 429) && attempt + 1 < attempts) {
+              await new Promise(r => setTimeout(r, 250));
+              continue;
+            }
+            break;
+          }
+
+          if (!response.ok) {
+            lastError = new Error(`HTTP ${response.status} (${modelName})`);
+            break;
+          }
+
+          const data = await response.json();
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+          let parsed;
+          try {
+            parsed = JSON.parse(raw);
+          } catch (_) {
+            parsed = { reply: raw.trim(), subtitle: "", correction: "", tip: "" };
+          }
+
+          localStorage.setItem("polifala_gemini_working_model", modelName);
+          if (modelSelect.value === "auto") {
+            modelInfoNote.textContent = `Modelo ativo: ${modelName}`;
+          }
+
+          history.push({ role: "user", parts: [{ text: userText }] });
+          history.push({ role: "model", parts: [{ text: parsed.reply || "" }] });
+          return parsed;
         }
-
-        if (response.status === 404) {
-          lastError = new Error(`HTTP 404 (${modelName})`);
-          continue;
-        }
-
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status} (${modelName})`);
-        }
-
-        const data = await response.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-        const parsed = JSON.parse(raw);
-
-        localStorage.setItem("polifala_gemini_working_model", modelName);
-        if (modelSelect.value === "auto") {
-          modelInfoNote.textContent = `Modelo ativo: ${modelName}`;
-        }
-
-        history.push({ role: "user", parts: [{ text: userText }] });
-        history.push({ role: "model", parts: [{ text: parsed.reply || "" }] });
-        return parsed;
       }
 
-      throw lastError || new Error("HTTP 404 (nenhum modelo compatível encontrado)");
+      throw lastError || new Error("HTTP 503/404 (nenhum modelo compatível disponível)");
     }
 
     function fallbackResponse(userText) {
