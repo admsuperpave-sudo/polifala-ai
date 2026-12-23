@@ -51,6 +51,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .brand h1 {
@@ -66,6 +67,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .status-badge {
@@ -88,7 +90,7 @@
       color: var(--primary);
     }
 
-    .pill-btn, .gear-btn {
+    .pill-btn, .gear-btn, .clear-btn {
       background: var(--surface-2);
       border: 1px solid transparent;
       color: var(--text);
@@ -108,6 +110,12 @@
       background: rgba(34, 197, 94, 0.2);
       border-color: var(--accent);
       color: #86efac;
+    }
+
+    .clear-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
     }
 
     .controls-grid {
@@ -167,17 +175,32 @@
     .settings-row {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .settings-row input {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .save-key-btn, .secondary-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 0 12px;
+      height: 34px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
     }
 
     .save-key-btn {
       background: var(--primary);
       color: var(--bg);
-      border: none;
-      border-radius: 8px;
-      padding: 0 14px;
-      font-weight: 700;
-      font-size: 0.82rem;
-      cursor: pointer;
+    }
+
+    .secondary-btn {
+      background: var(--surface-2);
+      color: var(--text);
     }
 
     .settings-note {
@@ -364,8 +387,9 @@
       <h1>🎙️ PoliFala AI</h1>
       <div class="header-right">
         <button class="pill-btn active" id="handsFreeBtn" title="Alternar conversa contínua">🔁 Mãos livres</button>
+        <button class="clear-btn" id="clearChatBtn" title="Limpar conversa e histórico">🧹 Limpar</button>
         <span class="status-badge" id="statusBadge">Pronto</span>
-        <button class="gear-btn" id="gearBtn" title="Configurar chave da API">⚙️</button>
+        <button class="gear-btn" id="gearBtn" title="Configurar chave e modelo da API">⚙️</button>
       </div>
     </div>
 
@@ -374,9 +398,21 @@
       <div class="settings-row">
         <input type="password" id="apiKeyInput" placeholder="Cole sua API Key aqui..." />
         <button class="save-key-btn" id="saveKeyBtn">Salvar</button>
+        <button class="secondary-btn" id="detectModelsBtn" title="Detectar modelos compatíveis via ListModels">Detectar modelos</button>
       </div>
-      <div class="settings-note">
-        Salva localmente neste aparelho. Sem chave, o app usa respostas locais de demonstração.
+
+      <div class="control-group">
+        <label for="modelSelect">Modelo Gemini (evita erro HTTP 404)</label>
+        <select id="modelSelect">
+          <option value="auto" selected>Automático (ListModels + fallback)</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+        </select>
+      </div>
+
+      <div class="settings-note" id="modelInfoNote">
+        Salva localmente neste aparelho. Em "Automático", o app consulta ListModels e faz fallback se algum modelo retornar 404.
       </div>
     </div>
 
@@ -443,14 +479,31 @@
     const liveText = document.getElementById("liveText");
     const stopAudioBtn = document.getElementById("stopAudioBtn");
     const handsFreeBtn = document.getElementById("handsFreeBtn");
+    const clearChatBtn = document.getElementById("clearChatBtn");
     const gearBtn = document.getElementById("gearBtn");
     const settingsPanel = document.getElementById("settingsPanel");
     const apiKeyInput = document.getElementById("apiKeyInput");
     const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const detectModelsBtn = document.getElementById("detectModelsBtn");
+    const modelSelect = document.getElementById("modelSelect");
+    const modelInfoNote = document.getElementById("modelInfoNote");
 
     const STORAGE_KEY = "polifala_gemini_api_key";
-    let apiKey = localStorage.getItem(STORAGE_KEY) || "";
+    const STORAGE_MODEL = "polifala_gemini_model";
+    const FALLBACK_MODELS = [
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite",
+      "gemini-2.0-flash",
+      "gemini-2.0-flash-lite",
+      "gemini-1.5-flash"
+    ];
+
+    let apiKey = (localStorage.getItem(STORAGE_KEY) || "").trim();
+    let preferredModel = localStorage.getItem(STORAGE_MODEL) || "auto";
+    let discoveredModels = [];
+
     apiKeyInput.value = apiKey;
+    modelSelect.value = preferredModel;
 
     let recognition = null;
     let isListening = false;
@@ -590,6 +643,42 @@
       chat.scrollTop = chat.scrollHeight;
     }
 
+    async function fetchAvailableModels(key) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`ListModels HTTP ${res.status}`);
+      const data = await res.json();
+      const models = (data.models || [])
+        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+        .map(m => m.name.replace(/^models\//, ""));
+
+      const flashFirst = [
+        ...models.filter(n => n.includes("flash") && !n.includes("image") && !n.includes("tts")),
+        ...models.filter(n => !n.includes("flash") && !n.includes("image") && !n.includes("tts"))
+      ];
+      return [...new Set(flashFirst)];
+    }
+
+    async function getCandidateModels() {
+      const selected = modelSelect.value;
+      if (selected !== "auto") {
+        return [selected, ...FALLBACK_MODELS.filter(m => m !== selected)];
+      }
+      if (discoveredModels.length > 0) {
+        return [...discoveredModels, ...FALLBACK_MODELS.filter(m => !discoveredModels.includes(m))];
+      }
+      if (apiKey) {
+        try {
+          discoveredModels = await fetchAvailableModels(apiKey);
+          if (discoveredModels.length > 0) {
+            modelInfoNote.textContent = `Modelos detectados: ${discoveredModels.slice(0, 4).join(", ")}`;
+            return [...discoveredModels, ...FALLBACK_MODELS.filter(m => !discoveredModels.includes(m))];
+          }
+        } catch (_) {}
+      }
+      return FALLBACK_MODELS;
+    }
+
     async function callGemini(userText) {
       const targetLang = langNames[speakLangEl.value] || speakLangEl.value;
       const subLang = langNames[subLangEl.value] || "Português (Brasil)";
@@ -611,27 +700,44 @@
         { role: "user", parts: [{ text: userText }] }
       ];
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const candidates = await getCandidateModels();
+      let lastError = null;
 
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
-        })
-      });
+      for (const modelName of candidates) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig: { responseMimeType: "application/json", temperature: 0.7 }
+          })
+        });
 
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (response.status === 404) {
+          lastError = new Error(`HTTP 404 (${modelName})`);
+          continue;
+        }
 
-      const data = await response.json();
-      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      const parsed = JSON.parse(raw);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} (${modelName})`);
+        }
 
-      history.push({ role: "user", parts: [{ text: userText }] });
-      history.push({ role: "model", parts: [{ text: parsed.reply || "" }] });
-      return parsed;
+        const data = await response.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        const parsed = JSON.parse(raw);
+
+        if (modelSelect.value === "auto") {
+          modelInfoNote.textContent = `Modelo ativo: ${modelName}`;
+        }
+
+        history.push({ role: "user", parts: [{ text: userText }] });
+        history.push({ role: "model", parts: [{ text: parsed.reply || "" }] });
+        return parsed;
+      }
+
+      throw lastError || new Error("HTTP 404 (nenhum modelo compatível encontrado)");
     }
 
     function fallbackResponse(userText) {
@@ -648,6 +754,36 @@
         subtitle: `Ouvi "${userText}". Sobre o que você gostaria de falar agora?`,
         tip: "Adicione sua API Key em ⚙️ para conversação livre com o Gemini."
       };
+    }
+
+    function clearConversation(speakGreeting = false) {
+      stopSpeech(false);
+      stopMic();
+      isProcessing = false;
+      history = [];
+      lastTranscript = "";
+      chat.innerHTML = "";
+      textInput.value = "";
+
+      const greeting = speakLangEl.value === "es-ES"
+        ? "¡Hola! Conversación reiniciada. ¿De qué hablamos?"
+        : speakLangEl.value === "pt-BR"
+          ? "Olá! Conversa limpa. Sobre o que vamos falar?"
+          : "Hello! Conversation cleared. What would you like to talk about?";
+
+      const subtitle = speakLangEl.value === "en-US" && subLangEl.value === "pt-BR"
+        ? "Olá! Conversa limpa. Sobre o que vamos falar?"
+        : "";
+
+      addMessage("ai", greeting, subtitle, "", "Histórico limpo. Fale ou digite para recomeçar.");
+      liveText.textContent = "Conversa limpa.";
+      setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
+
+      if (speakGreeting) {
+        speakText(greeting, speakLangEl.value, subtitle);
+      } else if (handsFree) {
+        scheduleMicRestart(350);
+      }
     }
 
     async function handleUserInput(text) {
@@ -678,8 +814,14 @@
       } catch (err) {
         isProcessing = false;
         setStatus("Erro na API", "warn");
-        addMessage("ai", "Falha ao consultar o Gemini.", "Verifique a chave em ⚙️ ou a conexão.", "", err.message);
-        scheduleMicRestart(1200);
+        addMessage(
+          "ai",
+          "Falha ao consultar o Gemini.",
+          "Clique em Detectar modelos em ⚙️ ou confira se a chave tem acesso à API.",
+          "",
+          err.message
+        );
+        liveText.textContent = `Erro: ${err.message}`;
       }
     }
 
@@ -734,7 +876,7 @@
         isListening = false;
         micBtn.classList.remove("listening");
         if (handsFree && !isSpeaking && !isProcessing) {
-          scheduleMicRestart(500);
+          scheduleMicRestart(650);
         }
       };
     }
@@ -759,13 +901,64 @@
 
     gearBtn.addEventListener("click", () => settingsPanel.classList.toggle("open"));
 
-    saveKeyBtn.addEventListener("click", () => {
+    saveKeyBtn.addEventListener("click", async () => {
       apiKey = apiKeyInput.value.trim();
+      preferredModel = modelSelect.value;
+      discoveredModels = [];
+
       if (apiKey) localStorage.setItem(STORAGE_KEY, apiKey);
       else localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(STORAGE_MODEL, preferredModel);
+
+      if (apiKey && preferredModel === "auto") {
+        try {
+          discoveredModels = await fetchAvailableModels(apiKey);
+          if (discoveredModels.length > 0) {
+            modelInfoNote.textContent = `Modelos detectados: ${discoveredModels.slice(0, 4).join(", ")}`;
+          }
+        } catch (err) {
+          modelInfoNote.textContent = `Aviso ao listar modelos: ${err.message}`;
+        }
+      }
+
       settingsPanel.classList.remove("open");
       setStatus(apiKey ? "Gemini ativo" : "Modo local", apiKey ? "ok" : "warn");
     });
+
+    modelSelect.addEventListener("change", () => {
+      preferredModel = modelSelect.value;
+      localStorage.setItem(STORAGE_MODEL, preferredModel);
+    });
+
+    detectModelsBtn.addEventListener("click", async () => {
+      apiKey = apiKeyInput.value.trim();
+      if (!apiKey) {
+        modelInfoNote.textContent = "Cole uma API Key antes de detectar modelos.";
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, apiKey);
+      modelInfoNote.textContent = "Consultando ListModels...";
+      try {
+        discoveredModels = await fetchAvailableModels(apiKey);
+        if (discoveredModels.length > 0) {
+          modelInfoNote.textContent = `Compatíveis: ${discoveredModels.join(", ")}`;
+          for (const m of discoveredModels) {
+            if (![...modelSelect.options].some(o => o.value === m)) {
+              const opt = document.createElement("option");
+              opt.value = m;
+              opt.textContent = m;
+              modelSelect.appendChild(opt);
+            }
+          }
+        } else {
+          modelInfoNote.textContent = "Nenhum modelo com generateContent retornado para esta chave.";
+        }
+      } catch (err) {
+        modelInfoNote.textContent = `Falha em ListModels: ${err.message}`;
+      }
+    });
+
+    clearChatBtn.addEventListener("click", () => clearConversation(false));
 
     handsFreeBtn.addEventListener("click", () => {
       handsFree = !handsFree;
@@ -801,16 +994,8 @@
     });
 
     speakLangEl.addEventListener("change", () => {
-      stopSpeech(false);
-      stopMic();
-      history = [];
-      chat.innerHTML = "";
       setupRecognition();
-      const greeting = speakLangEl.value === "es-ES"
-        ? "¡Hola! Empecemos a conversar."
-        : "Hello! Let's start talking.";
-      addMessage("ai", greeting, "", "", "Fale quando o microfone ativar.");
-      speakText(greeting, speakLangEl.value);
+      clearConversation(true);
     });
 
     subLangEl.addEventListener("change", () => {
