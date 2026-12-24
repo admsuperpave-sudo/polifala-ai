@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#070d19" />
+  <link rel="icon" href="data:," />
   <link rel="manifest" href="./manifest.json" />
-  <title>PoliFala AI Studio v7 — Autonomia Real por Voz</title>
+  <title>PoliFala AI Studio v7.1 — Autonomia Real por Voz</title>
   <style>
     :root {
       --bg: #070d19;
@@ -208,7 +209,7 @@
     <div class="brand">
       <div class="brand-mark">PF</div>
       <div>
-        <div class="brand-title">PoliFala AI v7</div>
+        <div class="brand-title">PoliFala AI v7.1</div>
         <div class="brand-sub">Autonomia real • Zero roteiro • Sem filtro de tema</div>
       </div>
     </div>
@@ -599,14 +600,36 @@
 - Responda APENAS JSON: {"reply":"...","sub":"...","note":"..."}`;
 
       let cached = localStorage.getItem(K.working);
-      if (cached && !MODELS.includes(cached)) { localStorage.removeItem(K.working); cached = null; }
-      const list = ui.modelSelect.value !== "auto"
+      let list = ui.modelSelect.value !== "auto"
         ? [ui.modelSelect.value, ...MODELS.filter(m => m !== ui.modelSelect.value)]
-        : (cached ? [cached, ...MODELS.filter(m => m !== cached)] : MODELS);
+        : (cached ? [cached, ...MODELS.filter(m => m !== cached)] : [...MODELS]);
 
-      for (const m of list) {
+      // Dynamic discovery via ListModels if needed
+      let lastError = "";
+      async function discoverModels() {
+        try {
+          const dr = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.apiKey)}`);
+          if (!dr.ok) { lastError = `ListModels HTTP ${dr.status}`; return []; }
+          const dd = await dr.json();
+          const avail = (dd.models || [])
+            .filter(x => (x.supportedGenerationMethods || []).includes("generateContent"))
+            .map(x => x.name.replace(/^models\//, ""))
+            .filter(n => n.includes("gemini") && !n.includes("image") && !n.includes("tts") && !n.includes("embedding"));
+          return avail;
+        } catch (e) {
+          lastError = `ListModels erro: ${e.message}`;
+          return [];
+        }
+      }
+
+      let tried = new Set();
+      let attemptedDiscovery = false;
+      while (list.length > 0) {
+        const m = list.shift();
+        if (!m || tried.has(m)) continue;
+        tried.add(m);
         const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 5500);
+        const t = setTimeout(() => ctrl.abort(), 9000);
         try {
           const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
             method: "POST",
@@ -615,15 +638,25 @@
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: sys }] },
               contents: [...state.history.slice(-8), { role: "user", parts: [{ text: userText }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 1.05, topP: 0.95, maxOutputTokens: 420, thinkingConfig: { thinkingBudget: 0 } }
+              generationConfig: { responseMimeType: "application/json", temperature: 1.05, topP: 0.95, maxOutputTokens: 420 }
             })
           });
           clearTimeout(t);
           if (r.status === 404 || r.status === 503 || r.status === 429) {
+            lastError = `${m} → HTTP ${r.status}`;
             if (localStorage.getItem(K.working) === m) localStorage.removeItem(K.working);
+            if (!attemptedDiscovery && r.status === 404) {
+              attemptedDiscovery = true;
+              const dyn = await discoverModels();
+              const flashFirst = dyn.sort((a, b) => (b.includes("flash") ? 1 : 0) - (a.includes("flash") ? 1 : 0));
+              for (const dm of flashFirst) { if (!tried.has(dm)) list.push(dm); }
+            }
             continue;
           }
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          if (!r.ok) {
+            lastError = `${m} → HTTP ${r.status}`;
+            throw new Error(`HTTP ${r.status}`);
+          }
           const data = await r.json();
           const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
           let parsed;
@@ -649,8 +682,12 @@
           ui.diag.textContent = `Falha em ${m}: ${err && err.message ? err.message : "timeout"}`;
         }
       }
-      const errMsg = offlineNotice(ui.speakLang.value, isSpont);
-      return { reply: errMsg, sub: "", note: "Falha de conexão com Gemini (sem fallback ensaiado)" };
+      const isPt = (ui.speakLang.value || "").startsWith("pt");
+      const detail = lastError || "sem resposta dos modelos";
+      const errMsg = isPt
+        ? `Falha ao conectar no Gemini (${detail}). Verifique sua chave/modelos em ⚙️ → ListModels.`
+        : `Failed to connect to Gemini (${detail}). Check your key/models in ⚙️ → ListModels.`;
+      return { reply: errMsg, sub: "", note: `Diagnóstico: ${detail}` };
     }
 
     async function turn(text, isSpont = false) {
