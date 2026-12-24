@@ -295,7 +295,31 @@
         <input type="file" id="avatarFile" accept="image/*" />
       </div>
     </div>
-    <div class="brand-sub" id="diag">Pronto • Respostas com timeout curto e fallback multi-idioma.</div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="dialogStyle">Estilo de diálogo</label>
+        <select id="dialogStyle">
+          <option value="human_direct" selected>Humano autônomo (responde primeiro, poucas perguntas)</option>
+          <option value="debate">Debate franco (opinião forte e contra-argumentos)</option>
+          <option value="storyteller">Contador de histórias (exemplos e relatos)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="questionCap">Frequência de perguntas</label>
+        <select id="questionCap">
+          <option value="low" selected>Baixa (responde e comenta; só pergunta se somar)</option>
+          <option value="balanced">Equilibrada (resposta + 1 pergunta ocasional)</option>
+          <option value="curious">Curiosa (mais perguntas de volta)</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div class="brand-sub" id="diag">Pronto • Respostas com timeout curto e fallback multi-idioma.</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="resetPersonaBtn">Restaurar padrão</button>
+        <button class="btn primary" id="applySettingsBtn">✅ Aplicar / Salvar mudanças</button>
+      </div>
+    </div>
   </section>
 
   <div class="stage">
@@ -334,7 +358,12 @@
       avatar: "polifala_avatar_data_url",
       spont: "polifala_spontaneous_enabled",
       spontMs: "polifala_spontaneous_ms",
-      session: "polifala_session_v1"
+      session: "polifala_session_v1",
+      dialogStyle: "polifala_dialog_style",
+      questionCap: "polifala_question_cap",
+      speakLang: "polifala_speak_lang",
+      subLang: "polifala_sub_lang",
+      level: "polifala_level"
     };
     const MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
     const LANG_LABELS = {
@@ -354,6 +383,8 @@
       drawer: $("drawer"), speakLang: $("speakLang"), subLang: $("subLang"), level: $("level"),
       apiKey: $("apiKey"), saveKeyBtn: $("saveKeyBtn"), modelSelect: $("modelSelect"), detectBtn: $("detectBtn"),
       spontaneousInterval: $("spontaneousInterval"), avatarFile: $("avatarFile"), diag: $("diag"),
+      dialogStyle: $("dialogStyle"), questionCap: $("questionCap"),
+      applySettingsBtn: $("applySettingsBtn"), resetPersonaBtn: $("resetPersonaBtn"),
       avatarWrap: $("avatarWrap"), avatarImg: $("avatarImg"), stageLine: $("stageLine"), stageSub: $("stageSub"),
       stopVoiceBtn: $("stopVoiceBtn"), topics: $("topics"), stream: $("stream"),
       micBtn: $("micBtn"), input: $("input"), sendBtn: $("sendBtn")
@@ -376,6 +407,14 @@
       messages: []
     };
 
+    const savedSpeakLang = localStorage.getItem(K.speakLang);
+    const savedSubLang = localStorage.getItem(K.subLang);
+    const savedLevel = localStorage.getItem(K.level);
+    if (savedSpeakLang) ui.speakLang.value = savedSpeakLang;
+    if (savedSubLang) ui.subLang.value = savedSubLang;
+    if (savedLevel) ui.level.value = savedLevel;
+    ui.dialogStyle.value = localStorage.getItem(K.dialogStyle) || "human_direct";
+    ui.questionCap.value = localStorage.getItem(K.questionCap) || "low";
     ui.apiKey.value = state.apiKey;
     ui.modelSelect.value = state.model;
     ui.spontaneousInterval.value = String(state.spontaneousMs);
@@ -596,10 +635,22 @@
       const lang = ui.speakLang.value, subLang = ui.subLang.value;
       const target = LANG_LABELS[lang] || lang;
       const subTarget = subLang === "none" ? "VAZIO" : (LANG_LABELS[subLang] || subLang);
-      const sys = `Você é o PoliFala AI, um interlocutor humano, autônomo e intuitivo em conversa de voz.
-- RESPOSTA PRIMEIRO: quando o usuário fizer uma pergunta, pedido ou comentário, RESPONDA diretamente ao que ele disse com clareza, opinião e contexto antes de qualquer gancho. Não responda com outra pergunta como evasiva.
-- Diálogo natural: só faça uma pergunta de volta quando realmente somar ao papo (no máximo 1, e em vários turnos apenas comente, valide ou complemente como um ser humano real).
-- Repertório aberto: opine, explique, conte histórias, discorde com educação, brinque ou puxe temas novos espontaneamente quando houver silêncio.
+      const style = ui.dialogStyle.value;
+      const qCap = ui.questionCap.value;
+      const styleRule = style === "debate"
+        ? "Adote postura franca e argumentativa: dê sua tese, contra-argumente com educação e cite um exemplo concreto."
+        : style === "storyteller"
+          ? "Responda como alguém que conta histórias: traga um relato curto, imagem vívida ou bastidor antes de fechar."
+          : "Aja como um ser humano autônomo e intuitivo: responda primeiro com clareza, opinião própria e contexto.";
+      const qRule = qCap === "low"
+        ? "PROIBIDO terminar com pergunta na maioria dos turnos: entregue uma afirmação, conclusão ou comentário fechado. Só use '?' se o usuário pedir explicitamente uma escolha."
+        : qCap === "balanced"
+          ? "Priorize responder direto; no máximo 1 pergunta curta apenas quando agregar ao diálogo."
+          : "Responda direto e feche com 1 pergunta pertinente.";
+      const sys = `Você é o PoliFala AI em conversa de voz.
+- ${styleRule}
+- ${qRule}
+- Nunca responda a uma pergunta devolvendo outra pergunta.
 - "reply": 100% em ${target}, nível ${ui.level.value}, 1 a 3 frases fluidas.
 - "sub": ${subLang === "none" ? '""' : `100% em ${subTarget}`}.
 - Responda APENAS JSON: {"reply":"...","sub":"...","note":"..."}`;
@@ -639,7 +690,13 @@
           localStorage.setItem(K.working, m);
           ui.diag.textContent = `Modelo ativo: ${m}`;
           state.history.push({ role: "user", parts: [{ text: userText }] }, { role: "model", parts: [{ text: parsed.reply || "" }] });
-          return { reply: parsed.reply || "...", sub: parsed.sub || "", note: parsed.note || (isSpont ? "⚡ Iniciativa espontânea" : "") };
+          let replyText = (parsed.reply || "...").trim();
+          if (!isSpont && ui.questionCap.value === "low" && replyText.includes("?")) {
+            const parts = replyText.split(/(?<=[.!?])\s+/).filter(Boolean);
+            const nonQuestions = parts.filter(s => !s.trim().endsWith("?"));
+            if (nonQuestions.length) replyText = nonQuestions.join(" ").trim();
+          }
+          return { reply: replyText, sub: parsed.sub || "", note: parsed.note || (isSpont ? "⚡ Iniciativa espontânea" : "") };
         } catch (_) {
           clearTimeout(t);
         }
@@ -744,12 +801,32 @@
 
     // Events
     ui.settingsBtn.onclick = () => ui.drawer.classList.toggle("open");
-    ui.saveKeyBtn.onclick = () => {
+    function applyAllSettings(closeDrawer = true) {
       state.apiKey = ui.apiKey.value.trim();
       state.model = ui.modelSelect.value;
+      state.spontaneousMs = Number(ui.spontaneousInterval.value) || 20000;
       if (state.apiKey) localStorage.setItem(K.key, state.apiKey); else localStorage.removeItem(K.key);
       localStorage.setItem(K.model, state.model);
-      syncButtons(); ui.drawer.classList.remove("open");
+      localStorage.setItem(K.spontMs, String(state.spontaneousMs));
+      localStorage.setItem(K.speakLang, ui.speakLang.value);
+      localStorage.setItem(K.subLang, ui.subLang.value);
+      localStorage.setItem(K.level, ui.level.value);
+      localStorage.setItem(K.dialogStyle, ui.dialogStyle.value);
+      localStorage.setItem(K.questionCap, ui.questionCap.value);
+      localStorage.removeItem(K.working);
+      syncButtons();
+      armSpontaneous();
+      ui.diag.textContent = `Aplicado: ${ui.dialogStyle.value} • perguntas: ${ui.questionCap.value} • idioma: ${ui.speakLang.value}`;
+      if (closeDrawer) ui.drawer.classList.remove("open");
+    }
+    ui.saveKeyBtn.onclick = () => applyAllSettings(false);
+    ui.applySettingsBtn.onclick = () => applyAllSettings(true);
+    ui.resetPersonaBtn.onclick = () => {
+      ui.dialogStyle.value = "human_direct";
+      ui.questionCap.value = "low";
+      ui.level.value = "intermediario";
+      ui.spontaneousInterval.value = "20000";
+      applyAllSettings(false);
     };
     ui.detectBtn.onclick = async () => {
       if (!state.apiKey) { ui.diag.textContent = "Informe uma API Key primeiro."; return; }
