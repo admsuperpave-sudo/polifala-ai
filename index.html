@@ -247,4 +247,592 @@
         <select id="level">
           <option value="iniciante">Iniciante (0.85x)</option>
           <option value="intermediario" selected>Intermediário (0.98x)</option>
-          <option value="avancado">Avanç
+          <option value="avancado">Avançado (1.10x)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="apiKey">Gemini API Key (opcional)</label>
+        <div style="display:flex;gap:6px;">
+          <input type="password" id="apiKey" placeholder="AIza..." style="flex:1;" />
+          <button class="btn primary" id="saveKeyBtn">Salvar</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="modelSelect">Modelo Gemini</label>
+        <div style="display:flex;gap:6px;">
+          <select id="modelSelect" style="flex:1;">
+            <option value="auto" selected>Automático (2.5-flash-lite → 2.5-flash)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          </select>
+          <button class="btn" id="detectBtn">ListModels</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="spontaneousInterval">Iniciativa espontânea</label>
+        <select id="spontaneousInterval">
+          <option value="12000">12s (bem ativo)</option>
+          <option value="20000" selected>20s (natural)</option>
+          <option value="35000">35s (calmo)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="avatarFile">Avatar / Rosto do agente</label>
+        <input type="file" id="avatarFile" accept="image/*" />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="dialogStyle">Estilo de diálogo</label>
+        <select id="dialogStyle">
+          <option value="unfiltered_human" selected>Pessoa real livre (fala natural, opina sem ensaio, zero clichê)</option>
+          <option value="human_direct">Humano autônomo (responde primeiro, poucas perguntas)</option>
+          <option value="debate">Debate franco (opinião forte e contra-argumentos)</option>
+          <option value="storyteller">Contador de histórias (exemplos e relatos)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="questionCap">Frequência de perguntas</label>
+        <select id="questionCap">
+          <option value="low" selected>Baixa (responde e comenta; só pergunta se somar)</option>
+          <option value="balanced">Equilibrada (resposta + 1 pergunta ocasional)</option>
+          <option value="curious">Curiosa (mais perguntas de volta)</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div class="brand-sub" id="diag">Pronto • Respostas com timeout curto e fallback multi-idioma.</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="resetPersonaBtn">Restaurar padrão</button>
+        <button class="btn primary" id="applySettingsBtn">✅ Aplicar / Salvar mudanças</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="stage">
+    <div class="avatar-wrap" id="avatarWrap">
+      <img id="avatarImg" alt="Avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' fill='%23111b2e'/%3E%3Ccircle cx='60' cy='54' r='25' fill='%23e5c7b2'/%3E%3Cpath d='M28 106 Q60 78 92 106' fill='%2338bdf8'/%3E%3Ccircle cx='50' cy='52' r='3.5' fill='%230f172a'/%3E%3Ccircle cx='70' cy='52' r='3.5' fill='%230f172a'/%3E%3Cpath d='M51 64 Q60 71 69 64' stroke='%230f172a' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+    </div>
+    <div class="stage-info">
+      <div class="stage-line" id="stageLine">Pronto para conversar.</div>
+      <div class="stage-sub" id="stageSub">Toque no microfone, digite ou deixe o agente puxar assunto.</div>
+      <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+    <button class="btn danger" id="stopVoiceBtn" style="display:none;">⏹ Parar</button>
+  </div>
+
+  <div class="topics" id="topics">
+    <button class="chip" data-topic="viagens">✈️ Viagens</button>
+    <button class="chip" data-topic="musica">🎵 Música & Filmes</button>
+    <button class="chip" data-topic="comida">🍕 Gastronomia</button>
+    <button class="chip" data-topic="ia">🤖 Futuro & IA</button>
+    <button class="chip" data-topic="dilema">🎲 Dilema rápido</button>
+  </div>
+
+  <main class="stream" id="stream"></main>
+
+  <footer class="composer">
+    <button class="circle mic" id="micBtn" title="Microfone">🎤</button>
+    <input type="text" id="input" placeholder="Fale ou digite uma mensagem..." autocomplete="off" />
+    <button class="circle send" id="sendBtn" title="Enviar">➤</button>
+  </footer>
+
+  <script>
+    const K = {
+      key: "polifala_gemini_api_key",
+      model: "polifala_gemini_model",
+      working: "polifala_gemini_working_model",
+      avatar: "polifala_avatar_data_url",
+      spont: "polifala_spontaneous_enabled",
+      spontMs: "polifala_spontaneous_ms",
+      session: "polifala_session_v7",
+      dialogStyle: "polifala_dialog_style",
+      questionCap: "polifala_question_cap",
+      speakLang: "polifala_speak_lang",
+      subLang: "polifala_sub_lang",
+      level: "polifala_level"
+    };
+    const MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+    const LANG_LABELS = {
+      "pt-BR": "Português (Brasil)",
+      "en-US": "Inglês (EUA)",
+      "es-ES": "Espanhol",
+      "fr-FR": "Francês",
+      "de-DE": "Alemão",
+      "it-IT": "Italiano",
+      "ja-JP": "Japonês"
+    };
+
+    const $ = id => document.getElementById(id);
+    const ui = {
+      pauseBtn: $("pauseBtn"), handsFreeBtn: $("handsFreeBtn"), spontaneousBtn: $("spontaneousBtn"),
+      exportBtn: $("exportBtn"), clearBtn: $("clearBtn"), badge: $("badge"), settingsBtn: $("settingsBtn"),
+      drawer: $("drawer"), speakLang: $("speakLang"), subLang: $("subLang"), level: $("level"),
+      apiKey: $("apiKey"), saveKeyBtn: $("saveKeyBtn"), modelSelect: $("modelSelect"), detectBtn: $("detectBtn"),
+      spontaneousInterval: $("spontaneousInterval"), avatarFile: $("avatarFile"), diag: $("diag"),
+      dialogStyle: $("dialogStyle"), questionCap: $("questionCap"),
+      applySettingsBtn: $("applySettingsBtn"), resetPersonaBtn: $("resetPersonaBtn"),
+      avatarWrap: $("avatarWrap"), avatarImg: $("avatarImg"), stageLine: $("stageLine"), stageSub: $("stageSub"),
+      stopVoiceBtn: $("stopVoiceBtn"), topics: $("topics"), stream: $("stream"),
+      micBtn: $("micBtn"), input: $("input"), sendBtn: $("sendBtn")
+    };
+
+    let state = {
+      apiKey: (localStorage.getItem(K.key) || "").trim(),
+      model: localStorage.getItem(K.model) || "auto",
+      paused: false,
+      handsFree: true,
+      spontaneous: localStorage.getItem(K.spont) !== "false",
+      spontaneousMs: Number(localStorage.getItem(K.spontMs) || 20000),
+      listening: false,
+      speaking: false,
+      busy: false,
+      seq: 0,
+      topicIdx: 0,
+      lastActivity: Date.now(),
+      history: [],
+      messages: []
+    };
+
+    const savedSpeakLang = localStorage.getItem(K.speakLang);
+    const savedSubLang = localStorage.getItem(K.subLang);
+    const savedLevel = localStorage.getItem(K.level);
+    if (savedSpeakLang) ui.speakLang.value = savedSpeakLang;
+    if (savedSubLang) ui.subLang.value = savedSubLang;
+    if (savedLevel) ui.level.value = savedLevel;
+    ui.dialogStyle.value = localStorage.getItem(K.dialogStyle) || "unfiltered_human";
+    ui.questionCap.value = localStorage.getItem(K.questionCap) || "low";
+    ui.apiKey.value = state.apiKey;
+    ui.modelSelect.value = state.model;
+    ui.spontaneousInterval.value = String(state.spontaneousMs);
+    const savedAvatar = localStorage.getItem(K.avatar);
+    if (savedAvatar) ui.avatarImg.src = savedAvatar;
+
+    let recognition = null, restartTimer = null, spontTimer = null, lastTranscript = "";
+
+    function syncButtons() {
+      ui.handsFreeBtn.classList.toggle("ok", state.handsFree);
+      ui.spontaneousBtn.classList.toggle("ok", state.spontaneous);
+      ui.pauseBtn.classList.toggle("warn", state.paused);
+      ui.pauseBtn.textContent = state.paused ? "▶️ Retomar" : "⏸️ Pausar";
+      if (state.paused) {
+        ui.badge.textContent = "Pausado";
+        ui.badge.className = "badge warn";
+      } else if (state.apiKey) {
+        ui.badge.textContent = "Gemini ativo";
+        ui.badge.className = "badge ok";
+      } else {
+        ui.badge.textContent = "Modo local";
+        ui.badge.className = "badge warn";
+      }
+    }
+
+    function saveSession() {
+      try {
+        localStorage.setItem(K.session, JSON.stringify({
+          messages: state.messages.slice(-40),
+          history: state.history.slice(-6)
+        }));
+      } catch (_) {}
+    }
+
+    function renderMessage(m) {
+      const el = document.createElement("div");
+      el.className = `msg ${m.role}`;
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+      meta.textContent = `${m.role === "user" ? "Você" : "PoliFala"} • ${m.lang || ""}`;
+      el.appendChild(meta);
+
+      const text = document.createElement("div");
+      text.className = "msg-text";
+      text.textContent = m.text;
+      el.appendChild(text);
+
+      if (m.sub && ui.subLang.value !== "none") {
+        const sub = document.createElement("div");
+        sub.className = "msg-sub";
+        sub.textContent = `💬 ${m.sub}`;
+        el.appendChild(sub);
+      }
+      if (m.note && m.role === "ai") {
+        const note = document.createElement("div");
+        note.className = "msg-note";
+        note.textContent = m.note;
+        el.appendChild(note);
+      }
+      if (m.role === "ai") {
+        const act = document.createElement("div");
+        act.className = "msg-actions";
+        const b = document.createElement("button");
+        b.className = "mini";
+        b.textContent = "🔊 Ouvir";
+        b.onclick = () => speak(m.text, m.sub || "");
+        act.appendChild(b);
+        el.appendChild(act);
+      }
+      ui.stream.appendChild(el);
+      ui.stream.scrollTop = ui.stream.scrollHeight;
+    }
+
+    function pushMessage(role, text, sub = "", note = "") {
+      const m = { role, text, sub, note, lang: ui.speakLang.value, ts: Date.now() };
+      state.messages.push(m);
+      renderMessage(m);
+      saveSession();
+    }
+
+    function pickVoice(lang) {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return voices.find(v => v.lang.toLowerCase() === lang.toLowerCase())
+        || voices.find(v => v.lang.toLowerCase().startsWith(lang.split("-")[0].toLowerCase()))
+        || null;
+    }
+
+    function stopVoice(restart = false) {
+      state.seq++;
+      state.speaking = false;
+      ui.stopVoiceBtn.style.display = "none";
+      ui.avatarWrap.classList.remove("speaking");
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (restart && !state.paused && state.handsFree && !state.busy) scheduleMic(250);
+    }
+
+    function speak(text, sub = "") {
+      if (state.paused || !text || !("speechSynthesis" in window)) return;
+      stopMic();
+      window.speechSynthesis.cancel();
+      const seq = ++state.seq;
+      const lang = ui.speakLang.value;
+      const u = new SpeechSynthesisUtterance(text);
+      const voice = pickVoice(lang);
+      if (voice) { u.voice = voice; u.lang = voice.lang || lang; } else { u.lang = lang; }
+      u.rate = ui.level.value === "iniciante" ? 0.85 : ui.level.value === "avancado" ? 1.1 : 0.98;
+
+      state.speaking = true;
+      ui.stopVoiceBtn.style.display = "inline-flex";
+      ui.avatarWrap.classList.remove("listening");
+      ui.avatarWrap.classList.add("speaking");
+      ui.stageLine.textContent = `[${lang}] ${text}`;
+      ui.stageSub.textContent = (ui.subLang.value !== "none" && sub) ? `[${ui.subLang.value}] ${sub}` : "Sem legenda";
+
+      const done = () => {
+        if (seq !== state.seq) return;
+        state.speaking = false;
+        ui.stopVoiceBtn.style.display = "none";
+        ui.avatarWrap.classList.remove("speaking");
+        state.lastActivity = Date.now();
+        ui.stageLine.textContent = state.handsFree ? "Aguardando sua voz..." : "Pronto.";
+        scheduleMic(500);
+        armSpontaneous();
+      };
+      u.onend = done;
+      u.onerror = done;
+      window.speechSynthesis.speak(u);
+    }
+
+    function stripAICliches(text) {
+      return (text || "")
+        .replace(/\b(como uma ia|como ia|enquanto modelo de linguagem|faz total sentido|ótima pergunta|excelente pergunta|vale ponderar os dois lados|é importante lembrar|em resumo|por fim)\b[:,.]?/gi, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+
+    function offlineNotice(lang, isSpont) {
+      const isPt = (lang || "").startsWith("pt");
+      if (isSpont) {
+        return isPt
+          ? "Sem API Key do Gemini ativa — adicione uma chave em ⚙️ para iniciativa autônoma por LLM."
+          : "No Gemini API key active — add one in ⚙️ for autonomous LLM initiative.";
+      }
+      return isPt
+        ? "Sem API Key do Gemini ativa — configure sua chave em ⚙️ para respostas livres sem roteiro."
+        : "No Gemini API key active — configure your key in ⚙️ for unscripted responses.";
+    }
+
+    async function callGemini(userText, isSpont = false) {
+      const lang = ui.speakLang.value, subLang = ui.subLang.value;
+      const target = LANG_LABELS[lang] || lang;
+      const subTarget = subLang === "none" ? "VAZIO" : (LANG_LABELS[subLang] || subLang);
+      const style = ui.dialogStyle.value;
+      const qCap = ui.questionCap.value;
+      const styleRule = style === "debate"
+        ? "Adote postura franca e argumentativa: dê sua tese, contra-argumente com educação e cite um exemplo concreto."
+        : style === "storyteller"
+          ? "Responda como alguém que conta histórias: traga um relato curto, imagem vívida ou bastidor antes de fechar."
+          : style === "human_direct"
+            ? "Aja como um ser humano autônomo e intuitivo: responda primeiro com clareza, opinião própria e contexto."
+            : `MODO PESSOA REAL LIVRE (NATURALIDADE MÁXIMA):
+  • Fale como um amigo inteligente conversando no sofá ou tomando um café — nunca como assistente, professor ou locutor.
+  • PROIBIDO soar ensaiado ou usar frases-feitas de IA ("Faz total sentido", "Ótima pergunta", "Vale ponderar os dois lados", "É importante lembrar", "No entanto", "Em resumo", "Como IA").
+  • Varie o ritmo e o tamanho das falas: às vezes uma reação curta e direta, às vezes uma opinião forte, uma história rápida, ironia leve, concordância ou discordância honesta.
+  • Use linguagem falada natural (contrações, pausas de pensamento, expressões do dia a dia em ${target}), mantendo clareza no nível ${ui.level.value}.
+  • Não repita a pergunta do usuário antes de responder; reaja direto ao conteúdo e siga o fio da conversa.
+  • Liberdade temática total: entre em qualquer assunto (ciência, política, negócios, humor, tabus, filosofia, cotidiano, cultura) sem moralismo e sem discurso pronto.`;
+      const qRule = qCap === "low"
+        ? "REGRA DURA: NÃO termine com pergunta. Entregue uma resposta completa, afirmação, reação ou conclusão fechada."
+        : qCap === "balanced"
+          ? "Responda primeiro de forma direta; no máximo 1 pergunta curta apenas se somar de verdade."
+          : "Responda direto e, só se fizer sentido, feche com 1 pergunta.";
+      const sys = `Você é o PoliFala AI Studio v7 em conversa de voz.
+- ${styleRule}
+- ${qRule}
+- Proibido responder a uma pergunta devolvendo outra pergunta como evasiva.
+- "reply": 100% em ${target}, nível ${ui.level.value}, 1 a 4 frases naturais de fala (pode variar entre curta e mais solta).
+- "sub": ${subLang === "none" ? '""' : `100% em ${subTarget}`}.
+- Nunca use bancos de respostas, fórmulas fixas nem abertura repetitiva entre turnos; responda como geração viva e autônoma.
+- Responda APENAS JSON: {"reply":"...","sub":"...","note":"..."}`;
+
+      let cached = localStorage.getItem(K.working);
+      if (cached && !MODELS.includes(cached)) { localStorage.removeItem(K.working); cached = null; }
+      const list = ui.modelSelect.value !== "auto"
+        ? [ui.modelSelect.value, ...MODELS.filter(m => m !== ui.modelSelect.value)]
+        : (cached ? [cached, ...MODELS.filter(m => m !== cached)] : MODELS);
+
+      for (const m of list) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 5500);
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: ctrl.signal,
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sys }] },
+              contents: [...state.history.slice(-8), { role: "user", parts: [{ text: userText }] }],
+              generationConfig: { responseMimeType: "application/json", temperature: 1.05, topP: 0.95, maxOutputTokens: 420, thinkingConfig: { thinkingBudget: 0 } }
+            })
+          });
+          clearTimeout(t);
+          if (r.status === 404 || r.status === 503 || r.status === 429) {
+            if (localStorage.getItem(K.working) === m) localStorage.removeItem(K.working);
+            continue;
+          }
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const data = await r.json();
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+          let parsed;
+          try { parsed = JSON.parse(raw); } catch (_) { parsed = { reply: raw.trim(), sub: "", note: "" }; }
+          if (subLang === "none") parsed.sub = "";
+          else if (!parsed.sub) parsed.sub = parsed.reply;
+          localStorage.setItem(K.working, m);
+          ui.diag.textContent = `Modelo ativo: ${m}`;
+          state.history.push({ role: "user", parts: [{ text: userText }] }, { role: "model", parts: [{ text: parsed.reply || "" }] });
+          let replyText = stripAICliches((parsed.reply || "...").trim());
+          if (!isSpont && ui.questionCap.value === "low" && replyText.includes("?")) {
+            const parts = replyText.split(/(?<=[.!?])\s+/).filter(Boolean);
+            const nonQuestions = parts.filter(s => !s.includes("?"));
+            if (nonQuestions.length) {
+              replyText = nonQuestions.join(" ").trim();
+            } else {
+              replyText = replyText.replace(/\?+/g, ".").trim();
+            }
+          }
+          return { reply: replyText, sub: stripAICliches(parsed.sub || ""), note: parsed.note || (isSpont ? "⚡ Iniciativa autônoma" : "") };
+        } catch (err) {
+          clearTimeout(t);
+          ui.diag.textContent = `Falha em ${m}: ${err && err.message ? err.message : "timeout"}`;
+        }
+      }
+      const errMsg = offlineNotice(ui.speakLang.value, isSpont);
+      return { reply: errMsg, sub: "", note: "Falha de conexão com Gemini (sem fallback ensaiado)" };
+    }
+
+    async function turn(text, isSpont = false) {
+      if (state.paused || state.busy) return;
+      clearTimeout(spontTimer);
+      stopVoice(false);
+      stopMic();
+      state.busy = true;
+      state.lastActivity = Date.now();
+
+      if (!isSpont) {
+        const clean = text.trim();
+        if (!clean) { state.busy = false; return; }
+        ui.input.value = "";
+        pushMessage("user", clean);
+        ui.stageLine.textContent = `Você: "${clean}"`;
+      }
+
+      state.topicIdx++;
+      const prompt = isSpont
+        ? (text && text.trim()
+            ? `${text.trim()} — assuma a voz e puxe um assunto próprio do momento, sem roteiro.`
+            : "Assuma a voz de forma autônoma e puxe um assunto novo ou continue o fio com liberdade total.")
+        : text.trim();
+
+      let res;
+      if (state.apiKey) {
+        res = await callGemini(prompt, isSpont);
+      } else {
+        const msg = offlineNotice(ui.speakLang.value, isSpont);
+        res = { reply: msg, sub: "", note: "Modo sem chave (sem respostas pré-programadas)" };
+      }
+      pushMessage("ai", res.reply, res.sub, res.note);
+      state.busy = false;
+      speak(res.reply, res.sub);
+    }
+
+    function armSpontaneous() {
+      clearTimeout(spontTimer);
+      if (state.paused || !state.spontaneous || state.speaking || state.busy) return;
+      spontTimer = setTimeout(() => {
+        if (state.paused || !state.spontaneous || state.speaking || state.busy || state.listening) {
+          armSpontaneous(); return;
+        }
+        if (Date.now() - state.lastActivity < state.spontaneousMs * 0.8) { armSpontaneous(); return; }
+        turn("", true);
+      }, state.spontaneousMs);
+    }
+
+    function scheduleMic(ms = 550) {
+      clearTimeout(restartTimer);
+      if (state.paused || !state.handsFree || state.speaking || state.busy) return;
+      restartTimer = setTimeout(startMic, ms);
+    }
+
+    function setupMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { ui.micBtn.disabled = true; return; }
+      recognition = new SR();
+      recognition.interimResults = true;
+      recognition.onstart = () => {
+        state.listening = true; clearTimeout(spontTimer);
+        ui.avatarWrap.classList.remove("speaking"); ui.avatarWrap.classList.add("listening");
+        ui.micBtn.classList.add("on"); ui.stageLine.textContent = "Ouvindo...";
+      };
+      recognition.onresult = e => {
+        let interim = "", final = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const t = e.results[i][0].transcript;
+          if (e.results[i].isFinal) final += t; else interim += t;
+        }
+        if (interim) ui.stageLine.textContent = `🎤 ${interim}`;
+        if (final.trim()) {
+          const c = final.trim();
+          if (c.toLowerCase() !== lastTranscript.toLowerCase()) {
+            lastTranscript = c; setTimeout(() => { lastTranscript = ""; }, 2200);
+            turn(c, false);
+          }
+        }
+      };
+      recognition.onend = () => {
+        state.listening = false; ui.avatarWrap.classList.remove("listening"); ui.micBtn.classList.remove("on");
+        scheduleMic(600); armSpontaneous();
+      };
+    }
+
+    function startMic() {
+      if (!recognition) setupMic();
+      if (!recognition || state.paused || state.listening || state.speaking || state.busy) return;
+      try { recognition.lang = ui.speakLang.value; recognition.start(); } catch (_) {}
+    }
+
+    function stopMic() {
+      clearTimeout(restartTimer);
+      if (recognition && state.listening) { try { recognition.stop(); } catch (_) {} }
+      state.listening = false; ui.micBtn.classList.remove("on");
+    }
+
+    ui.settingsBtn.onclick = () => ui.drawer.classList.toggle("open");
+    function applyAllSettings(closeDrawer = true) {
+      state.apiKey = ui.apiKey.value.trim();
+      state.model = ui.modelSelect.value;
+      state.spontaneousMs = Number(ui.spontaneousInterval.value) || 20000;
+      if (state.apiKey) localStorage.setItem(K.key, state.apiKey); else localStorage.removeItem(K.key);
+      localStorage.setItem(K.model, state.model);
+      localStorage.setItem(K.spontMs, String(state.spontaneousMs));
+      localStorage.setItem(K.speakLang, ui.speakLang.value);
+      localStorage.setItem(K.subLang, ui.subLang.value);
+      localStorage.setItem(K.level, ui.level.value);
+      localStorage.setItem(K.dialogStyle, ui.dialogStyle.value);
+      localStorage.setItem(K.questionCap, ui.questionCap.value);
+      localStorage.removeItem(K.working);
+      syncButtons();
+      armSpontaneous();
+      ui.diag.textContent = `Aplicado: ${ui.dialogStyle.value} • perguntas: ${ui.questionCap.value} • idioma: ${ui.speakLang.value}`;
+      if (closeDrawer) ui.drawer.classList.remove("open");
+    }
+    ui.saveKeyBtn.onclick = () => applyAllSettings(false);
+    ui.applySettingsBtn.onclick = () => applyAllSettings(true);
+    ui.resetPersonaBtn.onclick = () => {
+      ui.dialogStyle.value = "human_direct";
+      ui.questionCap.value = "low";
+      ui.level.value = "intermediario";
+      ui.spontaneousInterval.value = "20000";
+      applyAllSettings(false);
+    };
+    ui.detectBtn.onclick = async () => {
+      if (!state.apiKey) { ui.diag.textContent = "Informe uma API Key primeiro."; return; }
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.apiKey)}`);
+        const d = await r.json();
+        const names = (d.models || []).map(x => x.name.replace(/^models\//, "")).filter(n => n.includes("flash") && !n.includes("image") && !n.includes("tts"));
+        ui.diag.textContent = names.length ? `Modelos: ${names.slice(0, 5).join(", ")}` : "Nenhum modelo flash retornado.";
+      } catch (e) { ui.diag.textContent = e.message; }
+    };
+    ui.pauseBtn.onclick = () => {
+      state.paused = !state.paused; syncButtons();
+      if (state.paused) {
+        clearTimeout(spontTimer); stopVoice(false); stopMic();
+        ui.stageLine.textContent = "Conversa pausada.";
+      } else {
+        state.lastActivity = Date.now();
+        ui.stageLine.textContent = "Conversa retomada.";
+        scheduleMic(300); armSpontaneous();
+      }
+    };
+    ui.handsFreeBtn.onclick = () => { state.handsFree = !state.handsFree; syncButtons(); if (state.handsFree) scheduleMic(250); else stopMic(); };
+    ui.spontaneousBtn.onclick = () => {
+      state.spontaneous = !state.spontaneous; localStorage.setItem(K.spont, String(state.spontaneous));
+      syncButtons(); if (state.spontaneous) armSpontaneous(); else clearTimeout(spontTimer);
+    };
+    ui.spontaneousInterval.onchange = () => {
+      state.spontaneousMs = Number(ui.spontaneousInterval.value) || 20000;
+      localStorage.setItem(K.spontMs, String(state.spontaneousMs)); armSpontaneous();
+    };
+    ui.avatarFile.onchange = e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => { ui.avatarImg.src = String(rd.result || ""); try { localStorage.setItem(K.avatar, ui.avatarImg.src); } catch (_) {} };
+      rd.readAsDataURL(f);
+    };
+    ui.exportBtn.onclick = () => {
+      const blob = new Blob([JSON.stringify(state.messages, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "polifala-conversa.json"; a.click();
+    };
+    ui.clearBtn.onclick = () => {
+      stopVoice(false); stopMic(); state.history = []; state.messages = []; ui.stream.innerHTML = "";
+      localStorage.removeItem(K.session);
+      pushMessage("ai", "Olá! Conversa limpa. Sobre o que vamos falar?", "Hello! Conversation cleared.", "Histórico limpo");
+    };
+    ui.stopVoiceBtn.onclick = () => stopVoice(true);
+    ui.micBtn.onclick = () => state.speaking ? stopVoice(true) : (state.listening ? (state.handsFree = false, syncButtons(), stopMic()) : startMic());
+    ui.sendBtn.onclick = () => turn(ui.input.value, false);
+    ui.input.onkeydown = e => { if (e.key === "Enter") turn(ui.input.value, false); };
+    ui.topics.onclick = e => {
+      const chip = e.target.closest(".chip"); if (!chip) return;
+      turn(`[Direção livre: ${chip.dataset.topic}]`, true);
+    };
+
+    syncButtons(); setupMic();
+    try {
+      const saved = JSON.parse(localStorage.getItem(K.session) || "null");
+      if (saved?.messages?.length) {
+        state.messages = saved.messages; state.history = saved.history || [];
+        saved.messages.forEach(renderMessage);
+      } else {
+        pushMessage("ai", "Ready for a voice chat! What's on your mind?", "Pronto para conversar! O que você está pensando?", "Mãos livres e espontaneidade ativos");
+      }
+    } catch (_) {}
+    armSpontaneous();
+  </script>
+</body>
+</html>
