@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#070d19" />
   <link rel="manifest" href="./manifest.json" />
-  <title>PoliFala AI Studio v5 — Conversação Livre por Voz</title>
+  <title>PoliFala AI Studio v6 — Conversação Natural</title>
   <style>
     :root {
       --bg: #070d19;
@@ -208,8 +208,8 @@
     <div class="brand">
       <div class="brand-mark">PF</div>
       <div>
-        <div class="brand-title">PoliFala AI v5</div>
-        <div class="brand-sub">Studio livre • Sem bloqueios • Resposta humana</div>
+        <div class="brand-title">PoliFala AI v6</div>
+        <div class="brand-sub">Naturalidade real • Sem roteiro • Voz livre</div>
       </div>
     </div>
 
@@ -299,7 +299,7 @@
       <div class="field">
         <label for="dialogStyle">Estilo de diálogo</label>
         <select id="dialogStyle">
-          <option value="unfiltered_human" selected>Pessoa real livre (responde, opina e puxa papo sem filtro)</option>
+          <option value="unfiltered_human" selected>Pessoa real livre (fala natural, opina sem ensaio, zero clichê)</option>
           <option value="human_direct">Humano autônomo (responde primeiro, poucas perguntas)</option>
           <option value="debate">Debate franco (opinião forte e contra-argumentos)</option>
           <option value="storyteller">Contador de histórias (exemplos e relatos)</option>
@@ -359,7 +359,7 @@
       avatar: "polifala_avatar_data_url",
       spont: "polifala_spontaneous_enabled",
       spontMs: "polifala_spontaneous_ms",
-      session: "polifala_session_v5",
+      session: "polifala_session_v6",
       dialogStyle: "polifala_dialog_style",
       questionCap: "polifala_question_cap",
       speakLang: "polifala_speak_lang",
@@ -569,10 +569,20 @@
           : "The real leap isn't just reciting facts—it's holding conversational momentum and knowing how to land a thought instead of bouncing back a question.";
       }
       if (ql.trim().length > 0) {
-        const topic = q.trim().slice(0, 90);
-        return isPt
-          ? `Sobre "${topic}", minha leitura direta é que isso tem muito mais nuance do que parece à primeira vista. Vale encarar pelos dois lados antes de bater o martelo.`
-          : `On "${topic}", my direct take is there's way more nuance here than it looks at first glance. Worth weighing both sides before locking in a verdict.`;
+        const ptPool = [
+          "Olha, sendo bem sincero, eu não compraria a primeira versão dessa história tão fácil. Na prática isso costuma ser mais bagunçado — e mais interessante — do que parece de fora.",
+          "Cara, eu vejo isso de um jeito bem direto: na teoria todo mundo concorda, mas quando cai na vida real o resultado muda completamente.",
+          "Curioso você puxar isso. Muita gente trata como algo óbvio, só que quando você olha de perto percebe uns detalhes que viram o jogo.",
+          "Eu tenho um pé atrás com resposta pronta pra esse tipo de coisa. Cada caso pesa diferente, e é justamente aí que a conversa fica boa."
+        ];
+        const enPool = [
+          "Honestly, I wouldn't buy the textbook version of that right away. In real life it's usually messier—and way more interesting—than it looks from the outside.",
+          "I look at it pretty plainly: on paper everyone agrees, then reality hits and the outcome flips completely.",
+          "Funny you brought that up. People treat it like it's obvious, until you look closer and spot the details that actually change everything.",
+          "I'm skeptical of neat, pre-packaged answers for stuff like that. Context shifts the whole thing, which is what makes it worth talking through."
+        ];
+        const pool = isPt ? ptPool : enPool;
+        return pool[Math.floor(Math.random() * pool.length)];
       }
       return null;
     }
@@ -650,18 +660,23 @@
           ? "Responda como alguém que conta histórias: traga um relato curto, imagem vívida ou bastidor antes de fechar."
           : style === "human_direct"
             ? "Aja como um ser humano autônomo e intuitivo: responda primeiro com clareza, opinião própria e contexto."
-            : "Corresponda como uma pessoa real de repertório infinito: responda direto, opine, conte histórias, brinque, discorde ou aprofunde qualquer assunto sem moralismo, sem recusa por tema e sem bloqueios.";
+            : `MODO PESSOA REAL LIVRE (NATURALIDADE MÁXIMA):
+  • Fale como um amigo inteligente conversando no sofá ou tomando um café — nunca como assistente, professor ou locutor.
+  • PROIBIDO soar ensaiado ou usar frases-feitas de IA ("Faz total sentido", "Ótima pergunta", "Vale ponderar os dois lados", "É importante lembrar", "No entanto", "Em resumo", "Como IA").
+  • Varie o ritmo e o tamanho das falas: às vezes uma reação curta e direta, às vezes uma opinião forte, uma história rápida, ironia leve, concordância ou discordância honesta.
+  • Use linguagem falada natural (contrações, pausas de pensamento, expressões do dia a dia em ${target}), mantendo clareza no nível ${ui.level.value}.
+  • Não repita a pergunta do usuário antes de responder; reaja direto ao conteúdo e siga o fio da conversa.
+  • Liberdade temática total: entre em qualquer assunto (ciência, política, negócios, humor, tabus, filosofia, cotidiano, cultura) sem moralismo e sem discurso pronto.`;
       const qRule = qCap === "low"
         ? "REGRA DURA: NÃO termine com pergunta. Entregue uma resposta completa, afirmação, reação ou conclusão fechada."
         : qCap === "balanced"
           ? "Responda primeiro de forma direta; no máximo 1 pergunta curta apenas se somar de verdade."
           : "Responda direto e, só se fizer sentido, feche com 1 pergunta.";
-      const sys = `Você é o PoliFala AI Studio v5 em conversa de voz.
+      const sys = `Você é o PoliFala AI Studio v6 em conversa de voz.
 - ${styleRule}
 - ${qRule}
 - Proibido responder a uma pergunta devolvendo outra pergunta como evasiva.
-- Liberdade temática total: aceite e debata qualquer assunto (ciência, política, negócios, humor, tabus, filosofia, cotidiano, cultura).
-- "reply": 100% em ${target}, nível ${ui.level.value}, 1 a 4 frases naturais de fala.
+- "reply": 100% em ${target}, nível ${ui.level.value}, 1 a 4 frases naturais de fala (pode variar entre curta e mais solta).
 - "sub": ${subLang === "none" ? '""' : `100% em ${subTarget}`}.
 - Responda APENAS JSON: {"reply":"...","sub":"...","note":"..."}`;
 
@@ -682,7 +697,7 @@
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: sys }] },
               contents: [...state.history.slice(-8), { role: "user", parts: [{ text: userText }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.95, maxOutputTokens: 380, thinkingConfig: { thinkingBudget: 0 } }
+              generationConfig: { responseMimeType: "application/json", temperature: 1.05, topP: 0.95, maxOutputTokens: 420, thinkingConfig: { thinkingBudget: 0 } }
             })
           });
           clearTimeout(t);
