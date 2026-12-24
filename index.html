@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#070d19" />
   <link rel="manifest" href="./manifest.json" />
-  <title>PoliFala AI — Studio de Conversação por Voz</title>
+  <title>PoliFala AI Studio v5 — Conversação Livre por Voz</title>
   <style>
     :root {
       --bg: #070d19;
@@ -208,8 +208,8 @@
     <div class="brand">
       <div class="brand-mark">PF</div>
       <div>
-        <div class="brand-title">PoliFala AI</div>
-        <div class="brand-sub">Voz contínua • Multi-idioma • Espontâneo</div>
+        <div class="brand-title">PoliFala AI v5</div>
+        <div class="brand-sub">Studio livre • Sem bloqueios • Resposta humana</div>
       </div>
     </div>
 
@@ -299,7 +299,8 @@
       <div class="field">
         <label for="dialogStyle">Estilo de diálogo</label>
         <select id="dialogStyle">
-          <option value="human_direct" selected>Humano autônomo (responde primeiro, poucas perguntas)</option>
+          <option value="unfiltered_human" selected>Pessoa real livre (responde, opina e puxa papo sem filtro)</option>
+          <option value="human_direct">Humano autônomo (responde primeiro, poucas perguntas)</option>
           <option value="debate">Debate franco (opinião forte e contra-argumentos)</option>
           <option value="storyteller">Contador de histórias (exemplos e relatos)</option>
         </select>
@@ -358,7 +359,7 @@
       avatar: "polifala_avatar_data_url",
       spont: "polifala_spontaneous_enabled",
       spontMs: "polifala_spontaneous_ms",
-      session: "polifala_session_v1",
+      session: "polifala_session_v5",
       dialogStyle: "polifala_dialog_style",
       questionCap: "polifala_question_cap",
       speakLang: "polifala_speak_lang",
@@ -413,7 +414,7 @@
     if (savedSpeakLang) ui.speakLang.value = savedSpeakLang;
     if (savedSubLang) ui.subLang.value = savedSubLang;
     if (savedLevel) ui.level.value = savedLevel;
-    ui.dialogStyle.value = localStorage.getItem(K.dialogStyle) || "human_direct";
+    ui.dialogStyle.value = localStorage.getItem(K.dialogStyle) || "unfiltered_human";
     ui.questionCap.value = localStorage.getItem(K.questionCap) || "low";
     ui.apiKey.value = state.apiKey;
     ui.modelSelect.value = state.model;
@@ -550,8 +551,8 @@
       const isPt = lang === "pt-BR";
       if (ql.includes("futebol") || ql.includes("jogo") || ql.includes("time")) {
         return isPt
-          ? "Futebol rende debate infinito porque envolve tática, sorte e memória afetiva. Eu curto mais quando um time pequeno consegue segurar a pressão fora de casa."
-          : "Football always sparks endless debates because tactics, luck, and emotion collide. I love watching an underdog hold its shape away from home.";
+          ? "Futebol rende debate infinito porque envolve tática, sorte e memória afetiva. Na prática, um time bem encaixado sem bola costuma mandar mais no jogo do que quem só troca passe."
+          : "Football always sparks endless debates because tactics, luck, and emotion collide. A compact side without the ball often controls the match more than sterile possession.";
       }
       if (ql.includes("hora") || ql.includes("que horas")) {
         const now = new Date().toLocaleTimeString(lang || "pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -559,13 +560,19 @@
       }
       if (ql.includes("quem é você") || ql.includes("quem e voce") || ql.includes("o que você faz")) {
         return isPt
-          ? "Sou o PoliFala, pensado para trocar ideia em voz alta com autonomia: respondo direto, opino e puxo assunto quando faz sentido."
-          : "I'm PoliFala, built for natural voice dialogue: I answer directly, share takes, and bring up new topics when it fits.";
+          ? "Sou o PoliFala Studio v5: converso sem trava de tema, respondo direto, opino como gente e puxo assunto sozinho quando o papo esfria."
+          : "I'm PoliFala Studio v5: I talk across any topic without blocks, answer directly, share real takes, and start new threads when things go quiet.";
       }
-      if (ql.includes("por que") || ql.includes("como funciona") || ql.includes("o que é") || ql.includes("o que e") || ql.includes("?") || ql.includes("quero que")) {
+      if (ql.includes("ia") || ql.includes("inteligência") || ql.includes("codigo") || ql.includes("código")) {
         return isPt
-          ? "Faz total sentido: um diálogo humano não vive só de perguntas. Quando você fala algo, eu respondo primeiro com a minha leitura do assunto e só deixo gancho se o papo pedir."
-          : "Makes complete sense: real dialogue isn't just questions. When you speak, I answer directly with my take first and only add a follow-up when it fits.";
+          ? "O salto real não é só decorar resposta, é manter coerência de conversa e saber quando fechar uma ideia sem ficar devolvendo pergunta."
+          : "The real leap isn't just reciting facts—it's holding conversational momentum and knowing how to land a thought instead of bouncing back a question.";
+      }
+      if (ql.trim().length > 0) {
+        const topic = q.trim().slice(0, 90);
+        return isPt
+          ? `Sobre "${topic}", minha leitura direta é que isso tem muito mais nuance do que parece à primeira vista. Vale encarar pelos dois lados antes de bater o martelo.`
+          : `On "${topic}", my direct take is there's way more nuance here than it looks at first glance. Worth weighing both sides before locking in a verdict.`;
       }
       return null;
     }
@@ -641,17 +648,20 @@
         ? "Adote postura franca e argumentativa: dê sua tese, contra-argumente com educação e cite um exemplo concreto."
         : style === "storyteller"
           ? "Responda como alguém que conta histórias: traga um relato curto, imagem vívida ou bastidor antes de fechar."
-          : "Aja como um ser humano autônomo e intuitivo: responda primeiro com clareza, opinião própria e contexto.";
+          : style === "human_direct"
+            ? "Aja como um ser humano autônomo e intuitivo: responda primeiro com clareza, opinião própria e contexto."
+            : "Corresponda como uma pessoa real de repertório infinito: responda direto, opine, conte histórias, brinque, discorde ou aprofunde qualquer assunto sem moralismo, sem recusa por tema e sem bloqueios.";
       const qRule = qCap === "low"
-        ? "PROIBIDO terminar com pergunta na maioria dos turnos: entregue uma afirmação, conclusão ou comentário fechado. Só use '?' se o usuário pedir explicitamente uma escolha."
+        ? "REGRA DURA: NÃO termine com pergunta. Entregue uma resposta completa, afirmação, reação ou conclusão fechada."
         : qCap === "balanced"
-          ? "Priorize responder direto; no máximo 1 pergunta curta apenas quando agregar ao diálogo."
-          : "Responda direto e feche com 1 pergunta pertinente.";
-      const sys = `Você é o PoliFala AI em conversa de voz.
+          ? "Responda primeiro de forma direta; no máximo 1 pergunta curta apenas se somar de verdade."
+          : "Responda direto e, só se fizer sentido, feche com 1 pergunta.";
+      const sys = `Você é o PoliFala AI Studio v5 em conversa de voz.
 - ${styleRule}
 - ${qRule}
-- Nunca responda a uma pergunta devolvendo outra pergunta.
-- "reply": 100% em ${target}, nível ${ui.level.value}, 1 a 3 frases fluidas.
+- Proibido responder a uma pergunta devolvendo outra pergunta como evasiva.
+- Liberdade temática total: aceite e debata qualquer assunto (ciência, política, negócios, humor, tabus, filosofia, cotidiano, cultura).
+- "reply": 100% em ${target}, nível ${ui.level.value}, 1 a 4 frases naturais de fala.
 - "sub": ${subLang === "none" ? '""' : `100% em ${subTarget}`}.
 - Responda APENAS JSON: {"reply":"...","sub":"...","note":"..."}`;
 
@@ -672,7 +682,7 @@
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: sys }] },
               contents: [...state.history.slice(-8), { role: "user", parts: [{ text: userText }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.95, maxOutputTokens: 260, thinkingConfig: { thinkingBudget: 0 } }
+              generationConfig: { responseMimeType: "application/json", temperature: 0.95, maxOutputTokens: 380, thinkingConfig: { thinkingBudget: 0 } }
             })
           });
           clearTimeout(t);
@@ -693,8 +703,12 @@
           let replyText = (parsed.reply || "...").trim();
           if (!isSpont && ui.questionCap.value === "low" && replyText.includes("?")) {
             const parts = replyText.split(/(?<=[.!?])\s+/).filter(Boolean);
-            const nonQuestions = parts.filter(s => !s.trim().endsWith("?"));
-            if (nonQuestions.length) replyText = nonQuestions.join(" ").trim();
+            const nonQuestions = parts.filter(s => !s.includes("?"));
+            if (nonQuestions.length) {
+              replyText = nonQuestions.join(" ").trim();
+            } else {
+              replyText = replyText.replace(/\?+/g, ".").trim();
+            }
           }
           return { reply: replyText, sub: parsed.sub || "", note: parsed.note || (isSpont ? "⚡ Iniciativa espontânea" : "") };
         } catch (_) {
