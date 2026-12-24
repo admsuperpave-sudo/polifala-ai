@@ -34,6 +34,7 @@
       overflow: hidden;
     }
 
+    /* Top bar */
     .topbar {
       display: flex;
       align-items: center;
@@ -78,6 +79,7 @@
     .badge.warn { background: rgba(245, 158, 11, 0.16); color: var(--warn); }
     .badge.ok { background: rgba(34, 197, 94, 0.16); color: var(--accent); }
 
+    /* Drawer / Settings */
     .drawer {
       display: none;
       padding: 12px 16px;
@@ -102,6 +104,7 @@
       border-radius: 10px; padding: 8px 10px; font-size: 0.85rem; outline: none;
     }
 
+    /* Live stage */
     .stage {
       display: grid;
       grid-template-columns: auto 1fr auto;
@@ -131,7 +134,9 @@
 
     .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
 
-    .wave { display: flex; align-items: center; gap: 3px; height: 22px; }
+    .wave {
+      display: flex; align-items: center; gap: 3px; height: 22px;
+    }
     .wave span {
       width: 3px; height: 6px; border-radius: 999px; background: var(--primary);
       opacity: 0.45; transition: height 0.15s ease;
@@ -150,6 +155,7 @@
     .stage-line { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .stage-sub { font-size: 0.76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+    /* Topic chips */
     .topics {
       display: flex; gap: 6px; padding: 8px 16px; overflow-x: auto;
       background: rgba(9, 16, 31, 0.7); border-bottom: 1px solid var(--line); flex-shrink: 0;
@@ -161,6 +167,7 @@
     }
     .chip:hover { border-color: var(--primary); color: var(--primary); }
 
+    /* Chat stream */
     .stream {
       flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px;
     }
@@ -177,6 +184,7 @@
     .msg-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .mini { border: 1px solid var(--line); background: rgba(255,255,255,0.05); color: var(--text); font-size: 0.72rem; padding: 4px 8px; border-radius: 7px; cursor: pointer; }
 
+    /* Composer */
     .composer {
       display: flex; align-items: center; gap: 8px; padding: 10px 14px;
       background: rgba(11, 19, 36, 0.95); border-top: 1px solid var(--line); flex-shrink: 0;
@@ -581,7 +589,7 @@
         : qCap === "balanced"
           ? "Responda primeiro de forma direta; no máximo 1 pergunta curta apenas se somar de verdade."
           : "Responda direto e, só se fizer sentido, feche com 1 pergunta.";
-      const sys = `Você é o PoliFala AI Studio v7 em conversa de voz.
+      const sys = `Você é o PoliFala AI Studio v6 em conversa de voz.
 - ${styleRule}
 - ${qRule}
 - Proibido responder a uma pergunta devolvendo outra pergunta como evasiva.
@@ -741,6 +749,7 @@
       state.listening = false; ui.micBtn.classList.remove("on");
     }
 
+    // Events
     ui.settingsBtn.onclick = () => ui.drawer.classList.toggle("open");
     function applyAllSettings(closeDrawer = true) {
       state.apiKey = ui.apiKey.value.trim();
@@ -822,6 +831,7 @@
       turn(`[Direção livre: ${chip.dataset.topic}]`, true);
     };
 
+    // Init
     syncButtons(); setupMic();
     try {
       const saved = JSON.parse(localStorage.getItem(K.session) || "null");
